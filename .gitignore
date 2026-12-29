@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 앱 데이터
+/data/
+
+# playwright
+/test-results/
+/playwright-report/
