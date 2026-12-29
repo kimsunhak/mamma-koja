@@ -1,34 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 베이비하우스
 
-## Getting Started
+가족이 함께 쓰는 아기 기록 앱이에요. 모유수유, 분유·유축, 수면, 기저귀를 기록하고 날짜별 합계를 봐요.
 
-First, run the development server:
+집에 있는 Mac 에서 실행하고, Tailscale(등록한 기기끼리만 연결하는 사설망)로 가족 휴대폰에서 접속해요. 로그인 화면이 없으니 **인터넷에 직접 공개하지 마세요.** 주소를 아는 누구나 기록을 보고 지울 수 있게 돼요.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## 집 Mac 에 설치하기
+
+Node.js 22 이상과 Tailscale 이 필요해요.
+
+1. 이 폴더를 집 Mac 으로 옮겨요. `node_modules` 와 `.next` 는 빼도 돼요. 문서·데스크탑·다운로드 폴더는 macOS 가 접근을 막을 수 있으니 홈 폴더 바로 아래에 두세요.
+2. 옮긴 폴더에서 설치해요. Mac 에 로그인하면 앱이 저절로 켜져요.
+
+   ```sh
+   sh scripts/install-mac.sh
+   ```
+
+3. 가족 기기에서 접속할 주소를 만들어요. `https://` 로 시작하는 주소가 나와요.
+
+   ```sh
+   tailscale serve --bg 3210
+   ```
+
+4. 시스템 설정에서 Mac 의 자동 잠자기를 꺼요. 잠자는 동안에는 접속할 수 없어요.
+5. 가족 휴대폰에 Tailscale 을 설치하고 같은 사설망에 연결해요. 3번 주소를 열고 "홈 화면에 추가"를 누르면 앱처럼 쓸 수 있어요.
+
+Mac 을 다시 켠 뒤에는 한 번 로그인해야 앱이 켜져요.
+
+새 버전을 받으면 2번 명령을 다시 실행해요. 기록은 그대로 남아요.
+
+## 기록 보관
+
+- 기록은 `data/baby-house.db` 파일 하나에 있어요. 다른 서버로 옮길 때 앱을 끄고 이 파일을 복사해요.
+- 매일 새벽 4시에 `data/backups` 로 복사하고 최근 30개를 남겨요. 바로 백업하려면 `npm run backup` 을 실행해요.
+- 백업도 같은 Mac 에 있어요. Mac 이 고장 나면 함께 사라지니 가끔 다른 곳에 복사해 두세요.
+
+자동 실행을 끄려면 아래 명령을 실행해요. 기록은 지워지지 않아요.
+
+```sh
+for name in server backup; do launchctl bootout "gui/$(id -u)/com.baby-house.$name"; rm "$HOME/Library/LaunchAgents/com.baby-house.$name.plist"; done
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 개발
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 명령 | 하는 일 |
+|---|---|
+| `npm run dev` | 개발 서버를 `http://127.0.0.1:3210` 에서 실행 |
+| `npm run lint` / `npm run format` | 코드 규칙 검사 / 자동 수정 |
+| `npm run typecheck` | 타입 검사 |
+| `npm test` | 단위 테스트 |
+| `npm run test:e2e` | 브라우저 테스트. 처음에는 `npx playwright install chromium-headless-shell` 이 필요해요 |
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+날짜와 시각은 기기 설정과 상관없이 한국 시간으로 계산해요.

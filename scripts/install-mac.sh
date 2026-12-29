@@ -1,0 +1,60 @@
+#!/bin/sh
+# Mac 에 로그인하면 앱이 저절로 켜지고 매일 새벽 4시에 백업하도록 등록한다.
+# 코드를 새로 받은 뒤 다시 실행하면 새 버전으로 바뀐다.
+set -eu
+
+cd "$(dirname "$0")/.."
+APP_DIR=$(pwd -P)
+NODE=$(command -v node)
+AGENTS_DIR="$HOME/Library/LaunchAgents"
+DOMAIN="gui/$(id -u)"
+
+npm ci
+npm run build
+mkdir -p "$AGENTS_DIR" "$APP_DIR/data"
+
+# write_agent <이름> <실행 조건 plist 조각> <node 인자...>
+write_agent() {
+  label=$1
+  schedule=$2
+  shift 2
+  arguments=""
+  for argument in "$NODE" "$@"; do
+    arguments="$arguments<string>$argument</string>"
+  done
+  cat > "$AGENTS_DIR/$label.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$label</string>
+  <key>WorkingDirectory</key><string>$APP_DIR</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>BABY_HOUSE_DATA_DIR</key><string>$APP_DIR/data</string></dict>
+  <key>ProgramArguments</key><array>$arguments</array>
+  $schedule
+  <key>StandardOutPath</key><string>$APP_DIR/data/$label.log</string>
+  <key>StandardErrorPath</key><string>$APP_DIR/data/$label.log</string>
+</dict>
+</plist>
+PLIST
+  plutil -lint -s "$AGENTS_DIR/$label.plist"
+  # 등록된 적이 없으면 해제할 것이 없어 실패하는 것이 정상이다.
+  launchctl bootout "$DOMAIN/$label" 2>/dev/null || true
+  # 해제는 뒤늦게 끝나므로 곧바로 등록하면 실패할 수 있다.
+  attempts=0
+  until launchctl bootstrap "$DOMAIN" "$AGENTS_DIR/$label.plist"; do
+    attempts=$((attempts + 1))
+    [ "$attempts" -lt 5 ] || exit 1
+    sleep 1
+  done
+}
+
+write_agent com.baby-house.server \
+  "<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>" \
+  node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3210
+write_agent com.baby-house.backup \
+  "<key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>" \
+  scripts/backup.mjs
+
+echo "설치했어요. 이 Mac 에서 http://127.0.0.1:3210 을 열어 확인하세요."
