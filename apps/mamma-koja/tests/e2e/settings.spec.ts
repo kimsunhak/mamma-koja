@@ -1,15 +1,10 @@
-import path from "node:path";
 import type { Page } from "@playwright/test";
-import Database from "better-sqlite3";
 import { formatDate, shiftMonthKey, toDateKey } from "../../src/lib/time";
-import { expect, test } from "./test";
+import { clearData, expect, test } from "./test";
 
 test.beforeEach(async ({ page, dataDir }) => {
-  // 첫 화면을 열어야 서버가 테이블을 만든다.
   await page.goto("/");
-  const db = new Database(path.join(dataDir, "mamma-koja.db"));
-  db.exec("DELETE FROM baby_profile");
-  db.close();
+  clearData(dataDir);
   await page.goto("/");
 });
 
@@ -31,7 +26,7 @@ test("설정에서 넣은 이름과 나이가 홈에 보이고 다시 고칠 수
   await expect(page).toHaveURL("/settings");
   await fillProfile(page, "콩이");
   await page.getByRole("button", { name: "저장" }).click();
-  await expect(page.getByRole("status")).toContainText("저장했어요");
+  await expect(page.getByText("아기를 추가했어요.")).toBeVisible();
 
   await page.getByRole("link", { name: "홈" }).click();
   const sky = page.getByRole("banner");
@@ -42,11 +37,13 @@ test("설정에서 넣은 이름과 나이가 홈에 보이고 다시 고칠 수
   await page.getByRole("link", { name: "설정" }).click();
   await expect(page.getByLabel("이름")).toHaveValue("콩이");
   await page.getByLabel("이름").fill("서아");
-  await expect(page.getByRole("status")).toBeEmpty();
+  const saved = page.getByRole("form").getByRole("status");
+  await expect(saved).toBeEmpty();
   await page.getByRole("button", { name: "저장" }).click();
-  await expect(page.getByRole("status")).toContainText("저장했어요");
+  await expect(saved).toContainText("저장했어요");
   await page.getByRole("link", { name: "홈" }).click();
   await expect(sky).toContainText("서아");
+  await expect(page.getByRole("combobox")).toBeHidden();
 });
 
 test("생년월일을 고르지 않으면 저장하지 않고 안내한다", async ({ page }) => {

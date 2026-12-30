@@ -4,7 +4,7 @@ pnpm workspace와 Turborepo로 앱과 공유 패키지를 나눠요.
 
 ## 워크스페이스
 
-- **`apps/mamma-koja`** — 수유·수면·기저귀를 기록하고 날짜별 합계와 아기 나이를 보는 앱이에요.
+- **`apps/mamma-koja`** — 수유·수면·기저귀를 아기별로 기록하고 날짜별 합계와 아기 나이를 보는 앱이에요.
 - **`packages/tsconfig`** — `base.json`(공통 컴파일러 옵션), `next.json`, `react.json`이 있어요. 각 워크스페이스의 `tsconfig.json`이 `extends`로 가져다 써요.
 - **`packages/eslint-config`** — `base.js`(TypeScript 공통 규칙), `next.js`(Next 전용 규칙 추가)가 있어요. 각 워크스페이스의 `eslint.config.mjs`가 가져다 써요.
 - **`packages/ui`** — 디자인 토큰(`src/styles/globals.css`), `cn()`(`src/lib/utils.ts`), 원시 컴포넌트(`src/components/`)가 있어요. 공유 범위는 [dependency-layers.md](./dependency-layers.md)에서 다뤄요.

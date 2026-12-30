@@ -1,10 +1,10 @@
 import { connection } from "next/server";
-import { BabyProfileForm } from "@/components/settings/baby-profile-form";
+import { BabySettings } from "@/components/settings/baby-settings";
 import { getSettingsPageData } from "@/lib/api/settings-page-data";
 
 export default async function SettingsPage() {
   await connection();
-  const { today, babyProfile } = getSettingsPageData();
+  const { today, babies } = getSettingsPageData();
 
   return (
     <main className="space-y-6 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
@@ -13,7 +13,7 @@ export default async function SettingsPage() {
         <h2 id="baby" className="mb-3 font-display text-xl">
           아기 정보
         </h2>
-        <BabyProfileForm profile={babyProfile} today={today} />
+        <BabySettings babies={babies} today={today} />
       </section>
     </main>
   );

@@ -32,6 +32,14 @@ export function RecordSheetProvider({ children }: { children: ReactNode }) {
   );
 }
 
+function sheetTitle(target: FormTarget): string {
+  const kind = KIND_LABEL[target.kind];
+  if (target.record) return `${kind} 고치기`;
+  return target.ownerName
+    ? `${target.ownerName} · ${kind} 기록`
+    : `${kind} 기록`;
+}
+
 function Sheet({
   target,
   onClose
@@ -60,12 +68,15 @@ function Sheet({
     >
       <div className="mb-6 flex items-center gap-3">
         <KindBadge kind={target.kind} />
-        <h2 id="sheet-title" className="flex-1 font-display text-2xl">
-          {KIND_LABEL[target.kind]} {target.record ? "고치기" : "기록"}
+        <h2
+          id="sheet-title"
+          className="min-w-0 flex-1 wrap-anywhere font-display text-2xl"
+        >
+          {sheetTitle(target)}
         </h2>
         <button
           type="button"
-          className="h-11 rounded-2xl px-3 text-muted"
+          className="h-11 shrink-0 rounded-2xl px-3 text-muted"
           onClick={onClose}
         >
           닫기

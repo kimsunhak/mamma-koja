@@ -1,6 +1,4 @@
-import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
-import Database from "better-sqlite3";
 import {
   formatDate,
   shiftDateKey,
@@ -8,12 +6,11 @@ import {
   toDateKey,
   toMonthKey
 } from "../../src/lib/time";
-import { expect, test } from "./test";
+import { clearData, expect, test } from "./test";
 
 test.beforeEach(async ({ page, dataDir }) => {
-  const db = new Database(path.join(dataDir, "mamma-koja.db"));
-  db.exec("DELETE FROM records");
-  db.close();
+  await page.goto("/");
+  clearData(dataDir);
   await page.goto("/");
 });
 

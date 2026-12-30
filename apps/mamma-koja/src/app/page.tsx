@@ -11,14 +11,15 @@ import { formatDate, toDateKey } from "@/lib/time";
 
 export default async function HomePage() {
   await connection();
-  const { now, babyProfile, latest, ongoing, todayRecords } = getHomePageData();
+  const { now, babySelection, latest, ongoing, todayRecords } =
+    await getHomePageData();
   const today = toDateKey(now);
 
   return (
     <>
       <Sky now={now}>
         <h1 className="text-sm">{formatDate(today)}</h1>
-        <BabySummary profile={babyProfile} today={today} />
+        <BabySummary selection={babySelection} today={today} />
         <HomeStatus latest={latest} now={now} />
       </Sky>
 
@@ -37,7 +38,11 @@ export default async function HomePage() {
           </h2>
           <div className="grid grid-cols-4 gap-2">
             {RECORD_KINDS.map((kind) => (
-              <NewRecordButton key={kind} kind={kind} />
+              <NewRecordButton
+                key={kind}
+                kind={kind}
+                selection={babySelection}
+              />
             ))}
           </div>
         </section>
