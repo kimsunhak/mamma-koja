@@ -1,11 +1,18 @@
 import "@mamma-koja/ui/globals.css";
 import type { Metadata, Viewport } from "next";
-import { Jua } from "next/font/google";
+import localFont from "next/font/local";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { RecordSheetProvider } from "@/components/record/record-sheet";
 import { TabBar } from "@/components/navigation/tab-bar";
 
-const jua = Jua({ weight: "400", subsets: ["latin"], variable: "--font-jua" });
+const nanumSquareRound = localFont({
+  src: [
+    { path: "./fonts/NanumSquareRoundR.woff2", weight: "400" },
+    { path: "./fonts/NanumSquareRoundB.woff2", weight: "700" },
+    { path: "./fonts/NanumSquareRoundEB.woff2", weight: "800" }
+  ],
+  variable: "--font-nanum-square-round"
+});
 
 export const metadata: Metadata = {
   title: "맘마코자",
@@ -23,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={jua.variable}>
+    <html lang="ko" className={nanumSquareRound.variable}>
       <body>
         <RecordSheetProvider>
           <div className="mx-auto min-h-dvh max-w-md pb-[calc(env(safe-area-inset-bottom)+6rem)]">

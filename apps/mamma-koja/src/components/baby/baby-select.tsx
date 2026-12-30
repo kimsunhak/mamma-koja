@@ -37,7 +37,7 @@ export function BabySelect({
             setRequestedId(id);
             run(() => selectBaby(id));
           }}
-          className="h-11 min-w-0 max-w-full cursor-pointer appearance-none truncate rounded-full bg-transparent pr-10 pl-4 font-display text-lg disabled:opacity-60"
+          className="h-11 min-w-0 max-w-full cursor-pointer appearance-none truncate rounded-full bg-transparent pr-10 pl-4 font-extrabold text-lg disabled:opacity-60"
         >
           {babies.map((baby) => (
             <option

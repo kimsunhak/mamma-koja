@@ -4,6 +4,7 @@ import { BabySelect } from "@/components/baby/baby-select";
 import { DayNavigator } from "@/components/day/day-navigator";
 import { DaySummaryTotals } from "@/components/day/day-summary-totals";
 import { RecordList } from "@/components/record/record-list";
+import { Section } from "@/components/section";
 import { getDayPageData } from "@/lib/api/day-page-data";
 import { isDateKey } from "@/lib/time";
 
@@ -16,27 +17,26 @@ export default async function DayPage({ params }: PageProps<"/days/[date]">) {
   const { babies, selected } = babySelection;
 
   return (
-    <main className="space-y-6 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
-      {selected && babies.length > 1 && (
-        <BabySelect
-          babies={babies}
-          selectedId={selected.id}
-          className="bg-surface shadow-card"
-        />
-      )}
-      <DayNavigator date={date} today={today} />
+    <main className="space-y-8 px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+      <div className="space-y-4">
+        {selected && babies.length > 1 && (
+          <BabySelect
+            babies={babies}
+            selectedId={selected.id}
+            className="bg-surface shadow-card"
+          />
+        )}
+        <DayNavigator date={date} today={today} />
+      </div>
       <DaySummaryTotals summary={summary} />
 
-      <section aria-labelledby="records">
-        <h2 id="records" className="mb-3 font-display text-xl">
-          기록
-        </h2>
+      <Section title="기록">
         <RecordList
           records={records}
           dateKey={date}
           emptyMessage="이날은 기록이 없어요."
         />
-      </section>
+      </Section>
     </main>
   );
 }

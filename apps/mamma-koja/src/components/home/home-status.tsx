@@ -22,9 +22,9 @@ function StatusTile({
   children: ReactNode;
 }) {
   return (
-    <div className="flex-1 rounded-2xl bg-sky-tile px-4 py-3">
+    <div className="flex-1 rounded-2xl bg-sky-tile p-4">
       <dt className="text-sm">{label}</dt>
-      <dd className="font-display text-xl">{children}</dd>
+      <dd className="mt-1 font-extrabold text-xl">{children}</dd>
     </div>
   );
 }
@@ -41,20 +41,20 @@ export function HomeStatus({
 
   return (
     <>
-      <p className="mt-4">마지막 수유 시작 후</p>
-      <p className="font-display text-5xl leading-tight">
+      <p className="mt-6 text-sm">마지막 수유 시작 후</p>
+      <p className="mt-1 font-extrabold text-5xl leading-tight">
         {feeding ? (
           <Elapsed since={feeding.startedAt} renderedAt={now} />
         ) : (
           "기록 전"
         )}
       </p>
-      <p className="mt-1 text-sm">
+      <p className="mt-2 text-sm">
         {feeding
           ? `${recordTitle(feeding)}, ${recordTime(feeding, toDateKey(now))}`
           : "아래에서 첫 수유를 기록해 보세요."}
       </p>
-      <dl className="mt-4 flex gap-2">
+      <dl className="mt-6 flex gap-2">
         <StatusTile label={sleepState.label}>
           {sleepState.since === null ? (
             "기록 전"

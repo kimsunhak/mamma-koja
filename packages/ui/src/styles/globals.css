@@ -71,9 +71,8 @@
   --color-sky-tile: var(--sky-tile);
   --shadow-card: var(--card-shadow);
   --font-sans:
-    -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
-    sans-serif;
-  --font-display: var(--font-jua), var(--font-sans);
+    var(--font-nanum-square-round), -apple-system, "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
 
 @layer base {

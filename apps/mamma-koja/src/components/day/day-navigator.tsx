@@ -16,7 +16,7 @@ export function DayNavigator({ date, today }: { date: string; today: string }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1">
         <Link
           href={`/days/${shiftDateKey(date, -1)}`}
           aria-label="전날"
@@ -24,11 +24,11 @@ export function DayNavigator({ date, today }: { date: string; today: string }) {
         >
           <Chevron direction="left" />
         </Link>
-        <h1 className="font-display text-xl">
+        <h1 className="font-extrabold text-lg">
           <button
             type="button"
             aria-expanded={open}
-            className="group flex h-12 items-center gap-1 whitespace-nowrap rounded-2xl px-2"
+            className="group flex h-12 items-center gap-1 whitespace-nowrap rounded-2xl px-1"
             onClick={() => setOpen(!open)}
           >
             {formatDate(date)}

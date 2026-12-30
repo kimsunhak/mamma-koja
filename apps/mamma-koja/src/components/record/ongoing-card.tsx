@@ -34,11 +34,11 @@ export function OngoingCard({
       <div className="flex items-center gap-3">
         <KindBadge kind={record.kind} />
         <div className="min-w-0 flex-1">
-          <p className="font-display text-lg">
+          <p className="font-extrabold text-lg">
             {sleeping ? "자는 중" : "먹는 중"}{" "}
             <Elapsed since={record.startedAt} renderedAt={renderedAt} />
           </p>
-          <p className="text-muted text-sm">
+          <p className="mt-1 text-muted text-sm">
             {recordTime(record, toDateKey(renderedAt))}
           </p>
         </div>

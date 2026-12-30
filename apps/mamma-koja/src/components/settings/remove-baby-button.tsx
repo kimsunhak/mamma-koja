@@ -50,7 +50,10 @@ function ConfirmDialog({
       }}
       className="sheet m-auto w-[calc(100%-2.5rem)] max-w-sm rounded-3xl bg-surface p-5 text-ink"
     >
-      <h2 id="remove-baby-title" className="wrap-anywhere font-display text-xl">
+      <h2
+        id="remove-baby-title"
+        className="wrap-anywhere font-extrabold text-xl"
+      >
         {baby.name} 정보를 지울까요?
       </h2>
       <p id="remove-baby-description" className="mt-2 text-muted">
@@ -65,7 +68,7 @@ function ConfirmDialog({
           {error}
         </p>
       )}
-      <div className="mt-5 flex gap-2">
+      <div className="mt-6 flex gap-2">
         <button
           type="button"
           disabled={pending}

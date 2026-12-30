@@ -70,13 +70,13 @@ function Sheet({
         <KindBadge kind={target.kind} />
         <h2
           id="sheet-title"
-          className="min-w-0 flex-1 wrap-anywhere font-display text-2xl"
+          className="min-w-0 flex-1 wrap-anywhere font-extrabold text-2xl"
         >
           {sheetTitle(target)}
         </h2>
         <button
           type="button"
-          className="h-11 shrink-0 rounded-2xl px-3 text-muted"
+          className="-mr-3 h-11 shrink-0 rounded-2xl px-3 text-muted"
           onClick={onClose}
         >
           닫기

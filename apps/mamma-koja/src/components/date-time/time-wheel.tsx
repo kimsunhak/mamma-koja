@@ -78,7 +78,7 @@ function WheelColumn<T extends string | number>({
           role="option"
           aria-selected={item === value}
           onClick={() => onChange(item)}
-          className="grid cursor-pointer snap-center place-items-center text-lg text-muted tabular-nums aria-selected:font-display aria-selected:text-2xl aria-selected:text-accent"
+          className="grid cursor-pointer snap-center place-items-center text-lg text-muted tabular-nums aria-selected:font-extrabold aria-selected:text-2xl aria-selected:text-accent"
           style={{ height: ROW_PX }}
         >
           {format(item)}
