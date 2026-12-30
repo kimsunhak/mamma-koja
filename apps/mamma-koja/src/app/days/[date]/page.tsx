@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { BabySelect } from "@/components/baby/baby-select";
 import { DayNavigator } from "@/components/day/day-navigator";
 import { DaySummaryTotals } from "@/components/day/day-summary-totals";
 import { RecordList } from "@/components/record/record-list";
@@ -11,10 +12,18 @@ export default async function DayPage({ params }: PageProps<"/days/[date]">) {
   const { date } = await params;
   if (!isDateKey(date)) notFound();
 
-  const { today, records, summary } = getDayPageData(date);
+  const { today, babySelection, records, summary } = await getDayPageData(date);
+  const { babies, selected } = babySelection;
 
   return (
     <main className="space-y-6 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+      {selected && babies.length > 1 && (
+        <BabySelect
+          babies={babies}
+          selectedId={selected.id}
+          className="bg-surface shadow-card"
+        />
+      )}
       <DayNavigator date={date} today={today} />
       <DaySummaryTotals summary={summary} />
 

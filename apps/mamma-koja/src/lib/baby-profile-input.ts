@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BabyProfile } from "./api/baby-profile-types";
+import type { BabyProfile } from "./api/baby-types";
 import { isDateKey } from "./time";
 
 export const MAX_NAME_LENGTH = 20;

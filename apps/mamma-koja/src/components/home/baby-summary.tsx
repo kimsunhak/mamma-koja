@@ -1,15 +1,17 @@
 import Link from "next/link";
-import type { BabyProfile } from "@/lib/api/baby-profile-types";
+import type { BabySelection } from "@/lib/api/baby-types";
 import { formatBabyAge } from "@/lib/baby-age";
+import { BabySelect } from "../baby/baby-select";
 
 export function BabySummary({
-  profile,
+  selection,
   today
 }: {
-  profile: BabyProfile | null;
+  selection: BabySelection;
   today: string;
 }) {
-  if (!profile) {
+  const { babies, selected } = selection;
+  if (!selected) {
     return (
       <Link
         href="/settings"
@@ -19,13 +21,25 @@ export function BabySummary({
       </Link>
     );
   }
+
+  const age = formatBabyAge(selected.birthDate, today);
+  if (babies.length > 1) {
+    return (
+      <div className="mt-2 mr-24">
+        <BabySelect
+          babies={babies}
+          selectedId={selected.id}
+          className="bg-sky-tile"
+        />
+        <p className="mt-1 text-sm">{age}</p>
+      </div>
+    );
+  }
   return (
     // 오른쪽의 해와 달에 글자가 겹치지 않게 자리를 비운다.
     <p className="mt-1 mr-24 wrap-anywhere">
-      <span className="font-display text-lg">{profile.name}</span> ·{" "}
-      <span className="inline-block text-sm">
-        {formatBabyAge(profile.birthDate, today)}
-      </span>
+      <span className="font-display text-lg">{selected.name}</span> ·{" "}
+      <span className="inline-block text-sm">{age}</span>
     </p>
   );
 }

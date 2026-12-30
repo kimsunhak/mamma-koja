@@ -1,15 +1,18 @@
 import { toDateKey } from "@/lib/time";
-import type { BabyProfile } from "./baby-profile-types";
-import { getBabyProfileRepository } from "./database-client";
+import type { BabyWithRecordCount } from "./baby-types";
+import { getBabyRepository, getRecordRepository } from "./database-client";
 
 export type SettingsPageData = {
   today: string;
-  babyProfile: BabyProfile | null;
+  babies: BabyWithRecordCount[];
 };
 
 export function getSettingsPageData(): SettingsPageData {
+  const records = getRecordRepository();
   return {
     today: toDateKey(Date.now()),
-    babyProfile: getBabyProfileRepository().find()
+    babies: getBabyRepository()
+      .list()
+      .map((baby) => ({ ...baby, recordCount: records.count(baby.id) }))
   };
 }

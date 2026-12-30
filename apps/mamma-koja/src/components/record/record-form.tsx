@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { createRecord, deleteRecord, updateRecord } from "./record-actions";
 import { CONTENTS_LABEL, MILK_LABEL } from "@/lib/record-text";
+import type { RecordOwner } from "@/lib/api/baby-types";
 import type { BabyRecord, RecordKind } from "@/lib/api/record-types";
 import type { RecordInput } from "@/lib/record-input";
 import { type ClockParts, fromClockParts, toClockParts } from "@/lib/time";
@@ -14,7 +15,13 @@ type Milk = keyof typeof MILK_LABEL;
 type Contents = keyof typeof CONTENTS_LABEL;
 
 export type FormTarget =
-  | { kind: RecordKind; record: null }
+  | {
+      kind: RecordKind;
+      record: null;
+      owner: RecordOwner;
+      /** 누구의 기록인지 알려야 할 때만 있다. */
+      ownerName: string | null;
+    }
   | { kind: RecordKind; record: BabyRecord; finishing: boolean };
 
 const FEEDING_WORDS = {
@@ -97,7 +104,9 @@ export function RecordForm({
     event.preventDefault();
     run(
       () =>
-        record ? updateRecord(record.id, toInput()) : createRecord(toInput()),
+        target.record
+          ? updateRecord(target.record.id, toInput())
+          : createRecord(target.owner, toInput()),
       onDone
     );
   }

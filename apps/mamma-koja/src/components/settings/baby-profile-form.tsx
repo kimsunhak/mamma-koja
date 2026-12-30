@@ -1,19 +1,32 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
-import type { BabyProfile } from "@/lib/api/baby-profile-types";
-import { MAX_NAME_LENGTH } from "@/lib/baby-profile-input";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
+import type { BabyProfile } from "@/lib/api/baby-types";
+import {
+  type BabyProfileInput,
+  MAX_NAME_LENGTH
+} from "@/lib/baby-profile-input";
+import type { ActionResult } from "../action-result";
 import { useServerAction } from "../use-server-action";
-import { saveBabyProfile } from "./baby-profile-actions";
 import { BirthDateField } from "./birth-date-field";
 
 export function BabyProfileForm({
+  label,
   profile,
-  today
+  today,
+  save,
+  onSaved,
+  children
 }: {
+  label: string;
   profile: BabyProfile | null;
   today: string;
+  save: (input: BabyProfileInput) => Promise<ActionResult>;
+  onSaved?: () => void;
+  /** 저장 버튼 옆에 둘 버튼 */
+  children?: ReactNode;
 }) {
+  const nameId = useId();
   const [name, setName] = useState(profile?.name ?? "");
   const [birthDate, setBirthDate] = useState(profile?.birthDate ?? null);
   const [saved, setSaved] = useState(false);
@@ -23,25 +36,29 @@ export function BabyProfileForm({
     event.preventDefault();
     setSaved(false);
     run(
-      () => saveBabyProfile({ name, birthDate }),
-      () => setSaved(true)
+      () => save({ name, birthDate }),
+      () => {
+        setSaved(true);
+        onSaved?.();
+      }
     );
   }
 
   return (
     <form
       onSubmit={submit}
+      aria-label={label}
       className="space-y-4 rounded-3xl bg-surface p-4 shadow-card"
     >
       <div>
         <label
-          htmlFor="baby-name"
+          htmlFor={nameId}
           className="mb-2 block font-bold text-muted text-sm"
         >
           이름
         </label>
         <input
-          id="baby-name"
+          id={nameId}
           autoComplete="off"
           maxLength={MAX_NAME_LENGTH}
           placeholder="이름이나 태명"
@@ -71,13 +88,16 @@ export function BabyProfileForm({
           {error}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-14 w-full rounded-2xl bg-accent font-display text-lg text-on-accent disabled:opacity-60"
-      >
-        {pending ? "저장하는 중" : "저장"}
-      </button>
+      <div className="flex gap-2">
+        {children}
+        <button
+          type="submit"
+          disabled={pending}
+          className="h-14 flex-1 rounded-2xl bg-accent font-display text-lg text-on-accent disabled:opacity-60"
+        >
+          {pending ? "저장하는 중" : "저장"}
+        </button>
+      </div>
       <p role="status" className="text-center min-h-5 text-muted text-sm">
         {saved && "저장했어요."}
       </p>
