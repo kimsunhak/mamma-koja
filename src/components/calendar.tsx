@@ -9,11 +9,12 @@ import {
   toMonthKey,
 } from "@/lib/time";
 import { Chevron } from "./chevron";
+import { MonthPicker } from "./month-picker";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 const monthButton =
-  "grid size-11 place-items-center rounded-full text-muted disabled:opacity-30";
+  "grid h-11 w-9 shrink-0 place-items-center rounded-full text-muted disabled:opacity-30";
 
 export function Calendar({
   value,
@@ -25,6 +26,8 @@ export function Calendar({
   onSelect: (dateKey: string) => void;
 }) {
   const [month, setMonth] = useState(toMonthKey(value));
+  const [pickingMonth, setPickingMonth] = useState(false);
+  const currentMonth = toMonthKey(today);
 
   function dayTone(dateKey: string): string {
     if (dateKey === value) return "bg-accent font-bold text-on-accent";
@@ -45,13 +48,22 @@ export function Calendar({
         >
           <Chevron direction="left" />
         </button>
-        <p aria-live="polite" className="font-display text-lg">
-          {formatMonth(month)}
-        </p>
+        <button
+          type="button"
+          aria-expanded={pickingMonth}
+          className="group flex h-11 items-center gap-0.5 whitespace-nowrap rounded-xl px-1 font-display text-lg aria-expanded:text-accent"
+          onClick={() => setPickingMonth(!pickingMonth)}
+        >
+          <span className="sr-only">연도와 월 선택 </span>
+          <span aria-live="polite">{formatMonth(month)}</span>
+          <span className="group-aria-expanded:rotate-180">
+            <Chevron direction="down" />
+          </span>
+        </button>
         <button
           type="button"
           aria-label="다음 달"
-          disabled={month >= toMonthKey(today)}
+          disabled={month >= currentMonth}
           className={monthButton}
           onClick={() => setMonth(shiftMonthKey(month, 1))}
         >
@@ -59,45 +71,58 @@ export function Calendar({
         </button>
         <button
           type="button"
-          className="ml-auto h-10 rounded-full bg-accent-tint px-4 font-bold text-accent text-sm"
+          className="ml-auto h-10 shrink-0 rounded-full bg-accent-tint px-3.5 font-bold text-accent text-sm"
           onClick={() => {
-            setMonth(toMonthKey(today));
+            setMonth(currentMonth);
+            setPickingMonth(false);
             onSelect(today);
           }}
         >
           오늘
         </button>
       </div>
-      <div className="grid grid-cols-7 place-items-center gap-y-0.5">
-        {WEEKDAYS.map((weekday) => (
-          <span
-            key={weekday}
-            aria-hidden="true"
-            className="grid h-8 place-items-center text-muted text-xs first:text-danger"
-          >
-            {weekday}
-          </span>
-        ))}
-        {monthGrid(month).map((dateKey, index) =>
-          dateKey === null ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: 빈칸은 자리로만 구분되고 순서가 바뀌지 않는다.
-            <span key={`blank-${index}`} />
-          ) : (
-            <button
-              key={dateKey}
-              type="button"
-              aria-label={formatDate(dateKey)}
-              aria-pressed={dateKey === value}
-              aria-current={dateKey === today ? "date" : undefined}
-              disabled={dateKey > today}
-              onClick={() => onSelect(dateKey)}
-              className={`size-10 rounded-full tabular-nums ${dayTone(dateKey)}`}
+      {pickingMonth ? (
+        <MonthPicker
+          month={month}
+          currentMonth={currentMonth}
+          onYearSelect={setMonth}
+          onMonthSelect={(selected) => {
+            setMonth(selected);
+            setPickingMonth(false);
+          }}
+        />
+      ) : (
+        <div className="grid grid-cols-7 place-items-center gap-y-0.5">
+          {WEEKDAYS.map((weekday) => (
+            <span
+              key={weekday}
+              aria-hidden="true"
+              className="grid h-8 place-items-center text-muted text-xs first:text-danger"
             >
-              {Number(dateKey.slice(8))}
-            </button>
-          ),
-        )}
-      </div>
+              {weekday}
+            </span>
+          ))}
+          {monthGrid(month).map((dateKey, index) =>
+            dateKey === null ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: 빈칸은 자리로만 구분되고 순서가 바뀌지 않는다.
+              <span key={`blank-${index}`} />
+            ) : (
+              <button
+                key={dateKey}
+                type="button"
+                aria-label={formatDate(dateKey)}
+                aria-pressed={dateKey === value}
+                aria-current={dateKey === today ? "date" : undefined}
+                disabled={dateKey > today}
+                onClick={() => onSelect(dateKey)}
+                className={`size-10 rounded-full tabular-nums ${dayTone(dateKey)}`}
+              >
+                {Number(dateKey.slice(8))}
+              </button>
+            ),
+          )}
+        </div>
+      )}
     </div>
   );
 }

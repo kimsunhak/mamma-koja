@@ -162,6 +162,24 @@ test("날짜별 화면에서 달력으로 지난달에 바로 간다", async ({ 
   await expect(page.getByRole("button", { name: "이전 달" })).toBeHidden();
 });
 
+test("달력에서 연도와 월을 골라 작년 기록으로 간다", async ({ page }) => {
+  const thisYear = Number(today().slice(0, 4));
+  const target = `${thisYear - 1}-01-15`;
+  await page.goto(`/days/${today()}`);
+  await page.getByRole("button", { name: formatDate(today()) }).click();
+  await page.getByRole("button", { name: "연도와 월 선택" }).click();
+  await expect(
+    page.getByRole("button", { name: `${thisYear + 1}년` }),
+  ).toBeHidden();
+  await page
+    .getByRole("button", { name: `${thisYear - 1}년`, exact: true })
+    .click();
+  await page.getByRole("button", { name: "1월", exact: true }).click();
+  await page.getByRole("button", { name: formatDate(target) }).click();
+
+  await expect(page).toHaveURL(`/days/${target}`);
+});
+
 test("기저귀 기록을 고치고 지운다", async ({ page }) => {
   await openForm(page, "기저귀");
   await page.getByText("소변", { exact: true }).click();

@@ -14,6 +14,7 @@ import {
   shiftMonthKey,
   toClockParts,
   toDateKey,
+  withYear,
 } from "./time";
 
 const at = (iso: string) => Date.parse(`${iso}+09:00`);
@@ -88,6 +89,11 @@ describe("달력", () => {
     expect(shiftMonthKey("2026-12", 1)).toBe("2027-01");
     expect(shiftMonthKey("2026-01", -1)).toBe("2025-12");
     expect(formatMonth("2027-01")).toBe("2027년 1월");
+  });
+
+  it("연도를 바꿔도 아직 오지 않은 달로는 가지 않는다", () => {
+    expect(withYear("2026-11", 2025, "2026-12")).toBe("2025-11");
+    expect(withYear("2026-11", 2027, "2027-03")).toBe("2027-03");
   });
 
   it("오늘과 어제는 말로, 나머지는 날짜로 표시한다", () => {

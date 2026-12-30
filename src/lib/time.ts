@@ -101,6 +101,16 @@ export function formatMonth(monthKey: string): string {
   return `${year}년 ${month}월`;
 }
 
+/** 같은 달의 다른 연도. 아직 오지 않은 달이 되면 이번 달로 맞춘다. */
+export function withYear(
+  monthKey: string,
+  year: number,
+  currentMonthKey: string,
+): string {
+  const moved = `${year}${monthKey.slice(4)}`;
+  return moved > currentMonthKey ? currentMonthKey : moved;
+}
+
 /** 일요일부터 시작하는 달력 칸. 1일 앞의 빈칸은 null 이다. */
 export function monthGrid(monthKey: string): (string | null)[] {
   const [year, month] = monthKey.split("-").map(Number);
