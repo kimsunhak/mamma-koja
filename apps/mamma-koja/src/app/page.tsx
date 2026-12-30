@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { BabySummary } from "@/components/home/baby-summary";
 import { HomeStatus } from "@/components/home/home-status";
 import { Sky } from "@/components/home/sky";
 import { NewRecordButton } from "@/components/record/new-record-button";
@@ -10,13 +11,14 @@ import { formatDate, toDateKey } from "@/lib/time";
 
 export default async function HomePage() {
   await connection();
-  const { now, latest, ongoing, todayRecords } = getHomePageData();
+  const { now, babyProfile, latest, ongoing, todayRecords } = getHomePageData();
   const today = toDateKey(now);
 
   return (
     <>
       <Sky now={now}>
         <h1 className="text-sm">{formatDate(today)}</h1>
+        <BabySummary profile={babyProfile} today={today} />
         <HomeStatus latest={latest} now={now} />
       </Sky>
 

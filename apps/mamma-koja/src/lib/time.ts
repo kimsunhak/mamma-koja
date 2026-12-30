@@ -84,6 +84,13 @@ export function formatDate(dateKey: string): string {
   }).format(new Date(`${dateKey}T00:00:00Z`));
 }
 
+export function formatDateWithYear(dateKey: string): string {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "UTC",
+    dateStyle: "long"
+  }).format(new Date(`${dateKey}T00:00:00Z`));
+}
+
 /** YYYY-MM-DD 에서 YYYY-MM 만 꺼낸다. */
 export function toMonthKey(dateKey: string): string {
   return dateKey.slice(0, 7);

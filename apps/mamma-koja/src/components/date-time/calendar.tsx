@@ -21,11 +21,12 @@ export function Calendar({
   today,
   onSelect
 }: {
-  value: string;
+  /** 아직 고르지 않았으면 null */
+  value: string | null;
   today: string;
   onSelect: (dateKey: string) => void;
 }) {
-  const [month, setMonth] = useState(toMonthKey(value));
+  const [month, setMonth] = useState(toMonthKey(value ?? today));
   const [pickingMonth, setPickingMonth] = useState(false);
   const currentMonth = toMonthKey(today);
 

@@ -3,6 +3,7 @@ import {
   dayRange,
   formatClock,
   formatDate,
+  formatDateWithYear,
   formatDuration,
   formatMonth,
   formatRelativeDate,
@@ -70,6 +71,10 @@ describe("표시 형식", () => {
 
   it("날짜에 요일을 붙인다", () => {
     expect(formatDate("2026-12-29")).toBe("12월 29일 화요일");
+  });
+
+  it("지난해 날짜도 알 수 있게 연도를 붙인다", () => {
+    expect(formatDateWithYear("2025-03-05")).toBe("2025년 3월 5일");
   });
 });
 
