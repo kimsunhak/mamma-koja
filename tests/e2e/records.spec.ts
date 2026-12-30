@@ -5,7 +5,7 @@ import { shiftDateKey, toDateKey } from "../../src/lib/time";
 import { expect, test } from "./test";
 
 test.beforeEach(async ({ page, dataDir }) => {
-  const db = new Database(path.join(dataDir, "baby-house.db"));
+  const db = new Database(path.join(dataDir, "mamma-koja.db"));
   db.exec("DELETE FROM records");
   db.close();
   await page.goto("/");

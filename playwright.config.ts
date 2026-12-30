@@ -17,6 +17,6 @@ export default defineConfig({
   webServer: SERVERS.map(({ port, url, dataDir }) => ({
     command: `npx next start -H 127.0.0.1 -p ${port}`,
     url,
-    env: { BABY_HOUSE_DATA_DIR: dataDir },
+    env: { MAMMA_KOJA_DATA_DIR: dataDir },
   })),
 });

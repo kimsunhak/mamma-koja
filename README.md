@@ -1,4 +1,4 @@
-# 베이비하우스
+# 맘마코자
 
 가족이 함께 쓰는 아기 기록 앱이에요. 모유수유, 분유·유축, 수면, 기저귀를 기록하고 날짜별 합계를 봐요.
 
@@ -30,14 +30,14 @@ Mac 을 다시 켠 뒤에는 한 번 로그인해야 앱이 켜져요.
 
 ## 기록 보관
 
-- 기록은 `data/baby-house.db` 파일 하나에 있어요. 다른 서버로 옮길 때 앱을 끄고 이 파일을 복사해요.
+- 기록은 `data/mamma-koja.db` 파일 하나에 있어요. 다른 서버로 옮길 때 앱을 끄고 이 파일을 복사해요.
 - 매일 새벽 4시에 `data/backups` 로 복사하고 최근 30개를 남겨요. 바로 백업하려면 `npm run backup` 을 실행해요.
 - 백업도 같은 Mac 에 있어요. Mac 이 고장 나면 함께 사라지니 가끔 다른 곳에 복사해 두세요.
 
 자동 실행을 끄려면 아래 명령을 실행해요. 기록은 지워지지 않아요.
 
 ```sh
-for name in server backup; do launchctl bootout "gui/$(id -u)/com.baby-house.$name"; rm "$HOME/Library/LaunchAgents/com.baby-house.$name.plist"; done
+for name in server backup; do launchctl bootout "gui/$(id -u)/com.mamma-koja.$name"; rm "$HOME/Library/LaunchAgents/com.mamma-koja.$name.plist"; done
 ```
 
 ## 개발

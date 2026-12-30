@@ -8,9 +8,9 @@ import "./globals.css";
 const jua = Jua({ weight: "400", subsets: ["latin"], variable: "--font-jua" });
 
 export const metadata: Metadata = {
-  title: "베이비하우스",
+  title: "맘마코자",
   description: "우리 아기의 수유, 수면, 기저귀 기록",
-  appleWebApp: { capable: true, title: "베이비하우스" },
+  appleWebApp: { capable: true, title: "맘마코자" },
 };
 
 export const viewport: Viewport = {

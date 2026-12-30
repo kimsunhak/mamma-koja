@@ -16,10 +16,10 @@ const globalStore = globalThis as typeof globalThis & {
 export function getRecordRepository(): RecordRepository {
   if (!globalStore.recordRepository) {
     const dataDir = path.resolve(
-      /* turbopackIgnore: true */ process.env.BABY_HOUSE_DATA_DIR ?? "data",
+      /* turbopackIgnore: true */ process.env.MAMMA_KOJA_DATA_DIR ?? "data",
     );
     mkdirSync(dataDir, { recursive: true });
-    const db = new Database(path.join(dataDir, "baby-house.db"));
+    const db = new Database(path.join(dataDir, "mamma-koja.db"));
     migrate(db);
     globalStore.recordRepository = createRecordRepository(db);
   }

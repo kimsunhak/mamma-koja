@@ -7,5 +7,5 @@ const FIRST_PORT = 3211;
 export const SERVERS = [0, 1, 2].map((index) => ({
   port: FIRST_PORT + index,
   url: `http://127.0.0.1:${FIRST_PORT + index}`,
-  dataDir: path.join(tmpdir(), `baby-house-e2e-${index}`),
+  dataDir: path.join(tmpdir(), `mamma-koja-e2e-${index}`),
 }));

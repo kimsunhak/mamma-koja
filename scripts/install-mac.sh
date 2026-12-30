@@ -30,7 +30,7 @@ write_agent() {
   <key>Label</key><string>$label</string>
   <key>WorkingDirectory</key><string>$APP_DIR</string>
   <key>EnvironmentVariables</key>
-  <dict><key>BABY_HOUSE_DATA_DIR</key><string>$APP_DIR/data</string></dict>
+  <dict><key>MAMMA_KOJA_DATA_DIR</key><string>$APP_DIR/data</string></dict>
   <key>ProgramArguments</key><array>$arguments</array>
   $schedule
   <key>StandardOutPath</key><string>$APP_DIR/data/$label.log</string>
@@ -50,10 +50,10 @@ PLIST
   done
 }
 
-write_agent com.baby-house.server \
+write_agent com.mamma-koja.server \
   "<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>" \
   node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3210
-write_agent com.baby-house.backup \
+write_agent com.mamma-koja.backup \
   "<key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>" \
   scripts/backup.mjs
 
