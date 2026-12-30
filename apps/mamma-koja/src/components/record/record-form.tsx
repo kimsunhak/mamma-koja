@@ -8,7 +8,7 @@ import type { RecordInput } from "@/lib/record-input";
 import { type ClockParts, fromClockParts, toClockParts } from "@/lib/time";
 import { Choice } from "@mamma-koja/ui/components/choice";
 import { TimeField } from "../date-time/time-field";
-import { useRecordAction } from "./use-record-action";
+import { useServerAction } from "../use-server-action";
 
 type Milk = keyof typeof MILK_LABEL;
 type Contents = keyof typeof CONTENTS_LABEL;
@@ -75,7 +75,7 @@ export function RecordForm({
     record?.kind === "diaper" ? record.contents : null
   );
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const { pending, error, run } = useRecordAction();
+  const { pending, error, run } = useServerAction();
   const words = WORDS[kind];
 
   function toInput(): RecordInput {

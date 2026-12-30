@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import type { ActionResult } from "./record-actions";
+import type { ActionResult } from "./action-result";
 
-export function useRecordAction() {
+export function useServerAction() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 

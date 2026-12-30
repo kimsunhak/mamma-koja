@@ -7,7 +7,7 @@ import { toDateKey } from "@/lib/time";
 import { Elapsed } from "./elapsed";
 import { KindBadge } from "./kind-icon";
 import { useOpenSheet } from "./record-sheet";
-import { useRecordAction } from "./use-record-action";
+import { useServerAction } from "../use-server-action";
 
 export function OngoingCard({
   record,
@@ -17,7 +17,7 @@ export function OngoingCard({
   renderedAt: number;
 }) {
   const openSheet = useOpenSheet();
-  const { pending, error, run } = useRecordAction();
+  const { pending, error, run } = useServerAction();
   const sleeping = record.kind === "sleep";
 
   function finish() {
