@@ -1,9 +1,6 @@
 import "@mamma-koja/ui/globals.css";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { AutoRefresh } from "@/components/auto-refresh";
-import { RecordSheetProvider } from "@/components/record/record-sheet";
-import { TabBar } from "@/components/navigation/tab-bar";
 
 const nanumSquareRound = localFont({
   src: [
@@ -31,15 +28,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={nanumSquareRound.variable}>
-      <body>
-        <RecordSheetProvider>
-          <div className="mx-auto min-h-dvh max-w-md pb-[calc(env(safe-area-inset-bottom)+6rem)]">
-            {children}
-          </div>
-          <TabBar />
-        </RecordSheetProvider>
-        <AutoRefresh />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

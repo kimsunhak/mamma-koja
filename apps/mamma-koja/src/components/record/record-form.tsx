@@ -3,12 +3,12 @@
 import { type FormEvent, useState } from "react";
 import { createRecord, deleteRecord, updateRecord } from "./record-actions";
 import { CONTENTS_LABEL, MILK_LABEL } from "@/lib/record-text";
-import type { RecordOwner } from "@/lib/api/baby-types";
 import type { BabyRecord, RecordKind } from "@/lib/api/record-types";
 import type { RecordInput } from "@/lib/record-input";
 import { type ClockParts, fromClockParts, toClockParts } from "@/lib/time";
 import { Choice } from "@mamma-koja/ui/components/choice";
 import { TimeField } from "../date-time/time-field";
+import { ErrorMessage } from "../error-message";
 import { useServerAction } from "../use-server-action";
 
 type Milk = keyof typeof MILK_LABEL;
@@ -18,9 +18,9 @@ export type FormTarget =
   | {
       kind: RecordKind;
       record: null;
-      owner: RecordOwner;
+      babyId: number;
       /** 누구의 기록인지 알려야 할 때만 있다. */
-      ownerName: string | null;
+      babyName: string | null;
     }
   | { kind: RecordKind; record: BabyRecord; finishing: boolean };
 
@@ -106,7 +106,7 @@ export function RecordForm({
       () =>
         target.record
           ? updateRecord(target.record.id, toInput())
-          : createRecord(target.owner, toInput()),
+          : createRecord(target.babyId, toInput()),
       onDone
     );
   }
@@ -202,14 +202,7 @@ export function RecordForm({
       )}
 
       <div className="sticky bottom-0 -mx-5 space-y-3 bg-surface px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
-        {error && (
-          <p
-            role="alert"
-            className="rounded-2xl bg-danger-tint p-4 text-danger text-sm"
-          >
-            {error}
-          </p>
-        )}
+        <ErrorMessage>{error}</ErrorMessage>
         <div className="flex gap-2">
           {record && (
             <button

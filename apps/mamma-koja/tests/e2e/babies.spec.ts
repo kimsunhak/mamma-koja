@@ -1,30 +1,9 @@
 import type { Page } from "@playwright/test";
-import { formatDate, shiftMonthKey, toDateKey } from "../../src/lib/time";
-import { clearData, expect, test } from "./test";
+import { addBabies, expect, test } from "./test";
 
-test.beforeEach(async ({ page, dataDir }) => {
-  await page.goto("/");
-  clearData(dataDir);
+test.beforeEach(async ({ db, household }) => {
+  await addBabies(db, household, ["콩이", "팥이"]);
 });
-
-/** 어느 달에나 있고 이미 지난 날이 되도록 지난달 1일을 쓴다. */
-const birthDate = () =>
-  `${shiftMonthKey(toDateKey(Date.now()).slice(0, 7), -1)}-01`;
-
-async function addBabies(page: Page, names: string[]) {
-  await page.goto("/settings");
-  for (const [index, name] of names.entries()) {
-    if (index > 0)
-      await page.getByRole("button", { name: "아기 추가" }).click();
-    const form = page.getByRole("form", { name: "새 아기 정보" });
-    await form.getByLabel("이름").fill(name);
-    await form.getByRole("button", { name: "생년월일" }).click();
-    await form.getByRole("button", { name: "이전 달" }).click();
-    await form.getByRole("button", { name: formatDate(birthDate()) }).click();
-    await form.getByRole("button", { name: "저장" }).click();
-    await expect(babyForm(page, name)).toBeVisible();
-  }
-}
 
 function babyForm(page: Page, name: string) {
   return page.getByRole("form", { name: `${name} 정보` });
@@ -56,7 +35,6 @@ async function recordDiaper(page: Page, contents: "소변" | "대변") {
 test("고른 아기의 기록만 보이고 그 아기의 것으로 저장된다", async ({
   page
 }) => {
-  await addBabies(page, ["콩이", "팥이"]);
   await page.goto("/");
   await expect(babySelect(page).locator("option:checked")).toHaveText("콩이");
   await recordDiaper(page, "소변");
@@ -91,16 +69,21 @@ test("고른 아기의 기록만 보이고 그 아기의 것으로 저장된다"
 
 test("고른 아기는 휴대폰마다 따로 기억한다", async ({
   page,
+  context,
   browser,
   baseURL
 }) => {
-  await addBabies(page, ["콩이", "팥이"]);
   await page.goto("/");
   await selectBaby(page, "팥이");
   await page.reload();
   await expect(babySelect(page).locator("option:checked")).toHaveText("팥이");
 
-  const otherPhone = await browser.newPage({ baseURL });
+  const session = (await context.cookies()).filter(
+    (cookie) => cookie.name === "session"
+  );
+  const otherContext = await browser.newContext({ baseURL });
+  await otherContext.addCookies(session);
+  const otherPhone = await otherContext.newPage();
   await otherPhone.goto("/");
   await expect(babySelect(otherPhone).locator("option:checked")).toHaveText(
     "콩이"
@@ -111,7 +94,6 @@ test("고른 아기는 휴대폰마다 따로 기억한다", async ({
 test("확인 상자에서 지우기를 눌러야 아기와 기록이 지워진다", async ({
   page
 }) => {
-  await addBabies(page, ["콩이", "팥이"]);
   await page.goto("/");
   await selectBaby(page, "팥이");
   await recordDiaper(page, "대변");
@@ -137,10 +119,8 @@ test("확인 상자에서 지우기를 눌러야 아기와 기록이 지워진�
 
 test("다른 기기에서 지운 아기에게는 기록하지 않고 안내한다", async ({
   page,
-  browser,
-  baseURL
+  context
 }) => {
-  await addBabies(page, ["콩이", "팥이"]);
   await page.goto("/");
   await selectBaby(page, "팥이");
   await page
@@ -148,7 +128,7 @@ test("다른 기기에서 지운 아기에게는 기록하지 않고 안내한�
     .getByRole("button", { name: "수면" })
     .click();
 
-  const otherPhone = await browser.newPage({ baseURL });
+  const otherPhone = await context.newPage();
   await otherPhone.goto("/settings");
   await babyForm(otherPhone, "팥이")
     .getByRole("button", { name: "지우기" })

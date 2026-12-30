@@ -21,7 +21,7 @@ export default async function DayPage({ params }: PageProps<"/days/[date]">) {
       <div className="space-y-4">
         {selected && babies.length > 1 && (
           <BabySelect
-            babies={babies}
+            selection={babySelection}
             selectedId={selected.id}
             className="bg-surface shadow-card"
           />

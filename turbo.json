@@ -1,6 +1,13 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalPassThroughEnv": ["MAMMA_KOJA_DATA_DIR"],
+  "globalPassThroughEnv": [
+    "MAMMA_KOJA_DATA_DIR",
+    "TURSO_*",
+    "KAKAO_*",
+    "APP_ORIGIN",
+    "VERCEL",
+    "VERCEL_*"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

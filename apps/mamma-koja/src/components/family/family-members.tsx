@@ -1,0 +1,112 @@
+"use client";
+
+import { useState } from "react";
+import type { Family, Member } from "@/lib/api/family-types";
+import { ConfirmDialog } from "../confirm-dialog";
+import { ErrorMessage } from "../error-message";
+import { useServerAction } from "../use-server-action";
+import { changeRole, createMemberInvite, removeMember } from "./family-actions";
+import { InviteLink } from "./invite-link";
+
+const ROLE_LABEL = { admin: "관리자", member: "구성원" } as const;
+
+const smallButton =
+  "h-11 rounded-xl px-3 font-bold text-sm disabled:opacity-60";
+
+export function FamilyMembers({
+  family,
+  members,
+  viewerId
+}: {
+  family: Family;
+  members: Member[];
+  viewerId: number;
+}) {
+  const isAdmin = family.role === "admin";
+  return (
+    <div className="space-y-4">
+      <ul
+        aria-label={`${family.name} 구성원`}
+        className="divide-y divide-line rounded-3xl bg-surface shadow-card"
+      >
+        {members.map((member) => (
+          <MemberRow
+            key={member.userId}
+            familyId={family.id}
+            member={member}
+            isViewer={member.userId === viewerId}
+            canManage={isAdmin && member.userId !== viewerId}
+          />
+        ))}
+      </ul>
+      {isAdmin && (
+        <InviteLink
+          label="가족 초대 링크 만들기"
+          description="7일 동안 여러 명이 쓸 수 있어요. 새로 만들면 이전 링크는 쓸 수 없어요."
+          create={() => createMemberInvite(family.id)}
+        />
+      )}
+    </div>
+  );
+}
+
+function MemberRow({
+  familyId,
+  member,
+  isViewer,
+  canManage
+}: {
+  familyId: string;
+  member: Member;
+  isViewer: boolean;
+  canManage: boolean;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const { pending, error, run } = useServerAction();
+  const nextRole = member.role === "admin" ? "member" : "admin";
+
+  return (
+    <li className="space-y-3 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="wrap-anywhere font-bold">
+            {member.nickname}
+            {isViewer && " (나)"}
+          </p>
+          <p className="mt-1 text-muted text-sm">{ROLE_LABEL[member.role]}</p>
+        </div>
+        {canManage && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={pending}
+              className={`${smallButton} bg-page text-muted`}
+              onClick={() =>
+                run(() => changeRole(familyId, member.userId, nextRole))
+              }
+            >
+              {nextRole === "admin" ? "관리자로 변경" : "구성원으로 변경"}
+            </button>
+            <button
+              type="button"
+              className={`${smallButton} bg-danger-tint text-danger`}
+              onClick={() => setConfirming(true)}
+            >
+              내보내기
+            </button>
+          </div>
+        )}
+      </div>
+      <ErrorMessage>{error}</ErrorMessage>
+      {confirming && (
+        <ConfirmDialog
+          title={`${member.nickname} 님을 내보낼까요?`}
+          description="더는 이 가족의 기록을 볼 수 없어요. 남긴 기록은 그대로 있어요."
+          confirmLabel="내보내기"
+          onConfirm={() => removeMember(familyId, member.userId)}
+          onClose={() => setConfirming(false)}
+        />
+      )}
+    </li>
+  );
+}

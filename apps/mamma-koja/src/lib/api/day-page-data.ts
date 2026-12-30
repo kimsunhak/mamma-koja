@@ -2,8 +2,9 @@ import { type DaySummary, summarizeDay } from "@/lib/day-summary";
 import { toDateKey } from "@/lib/time";
 import { getBabySelection } from "./baby-selection";
 import type { BabySelection } from "./baby-types";
-import { getRecordRepository } from "./database-client";
+import { getRepositories } from "./database-client";
 import type { BabyRecord } from "./record-types";
+import { requireViewer } from "./viewer";
 
 export type DayPageData = {
   today: string;
@@ -13,12 +14,14 @@ export type DayPageData = {
 };
 
 export async function getDayPageData(dateKey: string): Promise<DayPageData> {
-  const babySelection = await getBabySelection();
+  const viewer = await requireViewer();
+  const babySelection = await getBabySelection(viewer.id);
   const now = Date.now();
-  const records = getRecordRepository().listByDay(
-    babySelection.selected?.id ?? null,
-    dateKey
-  );
+  const { selected } = babySelection;
+  const repositories = await getRepositories();
+  const records = selected
+    ? await repositories.records.listByDay(viewer.id, selected.id, dateKey)
+    : [];
   return {
     today: toDateKey(now),
     babySelection,

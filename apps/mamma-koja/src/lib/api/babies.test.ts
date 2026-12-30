@@ -1,164 +1,82 @@
-import Database from "better-sqlite3";
+import type { Client } from "@libsql/client";
 import { beforeEach, describe, expect, it } from "vitest";
-import {
-  type BabyRepository,
-  createBabyRepository,
-  migrateBabies
-} from "./babies";
-import { createRecordRepository, migrateRecords } from "./records";
+import { type BabyRepository, createBabyRepository } from "./babies";
+import { createRecordRepository } from "./records";
+import { addFamily, addMember, NOW, openTestDatabase } from "./test-database";
 
 const KONG = { name: "콩이", birthDate: "2026-10-17" };
 const PAT = { name: "팥이", birthDate: "2026-10-18" };
+const DIAPER = { kind: "diaper", startedAt: NOW, contents: "pee" } as const;
 
-const DAY = "2026-12-29";
-const DIAPER = {
-  kind: "diaper",
-  startedAt: Date.parse(`${DAY}T01:00:00+09:00`),
-  contents: "pee"
-} as const;
-
-let db: Database.Database;
+let db: Client;
 let babies: BabyRepository;
+let family: { adminId: number; familyId: string };
+let grandma: number;
+let outsider: number;
 
-function open() {
-  migrateBabies(db);
-  migrateRecords(db);
+beforeEach(async () => {
+  db = await openTestDatabase();
   babies = createBabyRepository(db);
+  family = await addFamily(db, "콩이");
+  grandma = await addMember(db, family, "할머니");
+  outsider = (await addFamily(db, "이웃")).adminId;
+});
+
+async function addBabies() {
+  const { adminId, familyId } = family;
+  await babies.add(adminId, familyId, KONG);
+  await babies.add(adminId, familyId, PAT);
+  const [kong, pat] = await babies.list(adminId);
+  return { kong: kong!, pat: pat! };
 }
 
-beforeEach(() => {
-  db = new Database(":memory:");
-});
-
 describe("아기 저장소", () => {
-  beforeEach(open);
-
-  it("추가한 순서대로 돌려준다", () => {
-    expect(babies.list()).toEqual([]);
-    const kong = babies.add(KONG);
-    const pat = babies.add(PAT);
-    expect(babies.list()).toEqual([
-      { ...KONG, id: kong },
-      { ...PAT, id: pat }
-    ]);
+  it("같은 가족은 추가한 순서대로 보고, 다른 가족은 보지 못한다", async () => {
+    const { kong, pat } = await addBabies();
+    expect(kong).toEqual({ ...KONG, id: kong.id, familyId: family.familyId });
+    expect(await babies.list(grandma)).toEqual([kong, pat]);
+    expect(await babies.list(outsider)).toEqual([]);
   });
 
-  it("고른 아기의 정보만 고친다", () => {
-    const kong = babies.add(KONG);
-    const pat = babies.add(PAT);
+  it("다른 가족에는 아기를 추가하거나 고칠 수 없다", async () => {
+    const { kong } = await addBabies();
+    expect(await babies.add(outsider, family.familyId, PAT)).toBe(false);
+    expect(await babies.update(outsider, kong.id, PAT)).toBe(false);
+    expect(await babies.list(grandma)).toHaveLength(2);
+    expect((await babies.list(grandma))[0]).toEqual(kong);
+  });
+
+  it("구성원도 아기 정보를 고칠 수 있다", async () => {
+    const { kong } = await addBabies();
     const changed = { name: "서아", birthDate: "2026-10-19" };
-
-    expect(babies.update(pat, changed)).toBe(true);
-    expect(babies.list()).toEqual([
-      { ...KONG, id: kong },
-      { ...changed, id: pat }
-    ]);
-    expect(babies.update(pat + 1, changed)).toBe(false);
+    expect(await babies.update(grandma, kong.id, changed)).toBe(true);
+    expect((await babies.list(grandma))[0]).toMatchObject(changed);
   });
 
-  it("아기를 지우면 그 아기의 기록만 함께 지운다", () => {
-    const kong = babies.add(KONG);
-    const pat = babies.add(PAT);
+  it("외래 키를 검사하지 않아도 아기를 지우면 그 아기의 기록만 함께 지운다", async () => {
+    await db.execute("PRAGMA foreign_keys = OFF");
+    const { kong, pat } = await addBabies();
     const records = createRecordRepository(db);
-    records.create(kong, DIAPER);
-    records.create(pat, DIAPER);
+    await records.create(grandma, kong.id, DIAPER);
+    await records.create(grandma, pat.id, DIAPER);
 
-    expect(babies.remove(pat)).toBe(true);
-    expect(babies.list()).toEqual([{ ...KONG, id: kong }]);
-    expect(records.count(kong)).toBe(1);
-    expect(records.count(pat)).toBe(0);
+    expect(await babies.remove(family.adminId, pat.id)).toBe(true);
+    expect(await babies.list(grandma)).toEqual([kong]);
+    const { rows } = await db.execute("SELECT baby_id FROM records");
+    expect(rows.map((row) => row.baby_id)).toEqual([kong.id]);
   });
 
-  it("다른 기기에서 이미 지운 아기를 지워도 성공으로 본다", () => {
-    babies.add(KONG);
-    const pat = babies.add(PAT);
-    babies.remove(pat);
-    expect(babies.remove(pat)).toBe(true);
+  it("구성원과 다른 가족은 아기를 지울 수 없다", async () => {
+    const { pat } = await addBabies();
+    expect(await babies.remove(grandma, pat.id)).toBe(false);
+    expect(await babies.remove(outsider, pat.id)).toBe(false);
+    expect(await babies.list(grandma)).toHaveLength(2);
   });
 
-  it("마지막 한 명은 기록과 함께 남긴다", () => {
-    const kong = babies.add(KONG);
-    const records = createRecordRepository(db);
-    records.create(kong, DIAPER);
-
-    expect(babies.remove(kong)).toBe(false);
-    expect(babies.list()).toEqual([{ ...KONG, id: kong }]);
-    expect(records.count(kong)).toBe(1);
-  });
-
-  it("아기를 넣기 전에 남긴 기록은 처음 추가한 아기의 것이 된다", () => {
-    const records = createRecordRepository(db);
-    const id = records.create(null, DIAPER);
-    const kong = babies.add(KONG);
-    const pat = babies.add(PAT);
-
-    expect(records.listByDay(kong, DAY)).toEqual([{ ...DIAPER, id }]);
-    expect(records.listByDay(pat, DAY)).toEqual([]);
-  });
-
-  it("지금 목록에 있는 아기에게만 기록할 수 있다", () => {
-    expect(babies.canRecord(null)).toBe(true);
-    const kong = babies.add(KONG);
-    const pat = babies.add(PAT);
-    babies.remove(pat);
-
-    expect(babies.canRecord(kong)).toBe(true);
-    expect(babies.canRecord(pat)).toBe(false);
-    expect(babies.canRecord(null)).toBe(false);
-  });
-});
-
-describe("아기를 한 명만 저장하던 데이터베이스", () => {
-  beforeEach(() => {
-    db.exec(`
-      CREATE TABLE records (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        kind TEXT NOT NULL CHECK (kind IN ('breast', 'bottle', 'sleep', 'diaper')),
-        started_at INTEGER NOT NULL,
-        ended_at INTEGER CHECK (ended_at IS NULL OR ended_at >= started_at),
-        milk TEXT CHECK (milk IN ('formula', 'expressed')),
-        amount_ml INTEGER CHECK (amount_ml > 0),
-        contents TEXT CHECK (contents IN ('pee', 'poop', 'both')),
-        CHECK ((kind = 'bottle') = (milk IS NOT NULL AND amount_ml IS NOT NULL)),
-        CHECK ((kind = 'diaper') = (contents IS NOT NULL)),
-        CHECK (kind <> 'diaper' OR ended_at IS NULL)
-      ) STRICT;
-      CREATE INDEX records_started_at ON records (started_at);
-      CREATE TABLE baby_profile (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        name TEXT NOT NULL CHECK (name <> ''),
-        birth_date TEXT NOT NULL
-      ) STRICT;
-      INSERT INTO records (id, kind, started_at, contents)
-      VALUES (7, 'diaper', ${DIAPER.startedAt}, 'pee');
-    `);
-  });
-
-  it("저장한 아기와 기록이 그대로 이어진다", () => {
-    db.exec("INSERT INTO baby_profile VALUES (1, '콩이', '2026-10-17')");
-    open();
-
-    const [kong] = babies.list();
-    expect(kong).toMatchObject(KONG);
-    expect(createRecordRepository(db).listByDay(kong!.id, DAY)).toEqual([
-      { ...DIAPER, id: 7 }
-    ]);
-  });
-
-  it("아기 정보가 없었으면 기록만 이어진다", () => {
-    open();
-    expect(babies.list()).toEqual([]);
-    expect(createRecordRepository(db).listByDay(null, DAY)).toHaveLength(1);
-  });
-
-  it("앱을 여러 번 다시 켜도 고친 아기와 지운 아기가 되돌아가지 않는다", () => {
-    db.exec("INSERT INTO baby_profile VALUES (1, '콩이', '2026-10-17')");
-    open();
-    const pat = babies.add(PAT);
-    babies.remove(babies.list()[0]!.id);
-    open();
-
-    expect(babies.list()).toEqual([{ ...PAT, id: pat }]);
-    expect(createRecordRepository(db).count(pat)).toBe(0);
+  it("가족의 마지막 아기는 지울 수 없다", async () => {
+    const { kong, pat } = await addBabies();
+    await babies.remove(family.adminId, pat.id);
+    expect(await babies.remove(family.adminId, kong.id)).toBe(false);
+    expect(await babies.list(grandma)).toEqual([kong]);
   });
 });

@@ -3,19 +3,20 @@
 import { Chevron } from "@mamma-koja/ui/components/chevron";
 import { cn } from "@mamma-koja/ui/lib/utils";
 import { useState } from "react";
-import type { Baby } from "@/lib/api/baby-types";
+import type { Baby, BabySelection } from "@/lib/api/baby-types";
 import { useServerAction } from "../use-server-action";
 import { selectBaby } from "./baby-select-actions";
 
 export function BabySelect({
-  babies,
+  selection,
   selectedId,
   className
 }: {
-  babies: Baby[];
+  selection: BabySelection;
   selectedId: number;
   className?: string;
 }) {
+  const { babies, families } = selection;
   const [requestedId, setRequestedId] = useState(selectedId);
   const { pending, error, run } = useServerAction();
 
@@ -39,15 +40,21 @@ export function BabySelect({
           }}
           className="h-11 min-w-0 max-w-full cursor-pointer appearance-none truncate rounded-full bg-transparent pr-10 pl-4 font-extrabold text-lg disabled:opacity-60"
         >
-          {babies.map((baby) => (
-            <option
-              key={baby.id}
-              value={baby.id}
-              className="bg-surface text-ink"
-            >
-              {baby.name}
-            </option>
-          ))}
+          {families.length > 1 ? (
+            families.map((family) => (
+              <optgroup
+                key={family.id}
+                label={family.name}
+                className="bg-surface text-ink"
+              >
+                <BabyOptions
+                  babies={babies.filter((baby) => baby.familyId === family.id)}
+                />
+              </optgroup>
+            ))
+          ) : (
+            <BabyOptions babies={babies} />
+          )}
         </select>
         <Chevron
           direction="down"
@@ -64,4 +71,12 @@ export function BabySelect({
       )}
     </div>
   );
+}
+
+function BabyOptions({ babies }: { babies: Baby[] }) {
+  return babies.map((baby) => (
+    <option key={baby.id} value={baby.id} className="bg-surface text-ink">
+      {baby.name}
+    </option>
+  ));
 }

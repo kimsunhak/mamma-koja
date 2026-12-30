@@ -1,7 +1,6 @@
-import type Database from "better-sqlite3";
+import type { Client, Row as DatabaseRow } from "@libsql/client";
 import type { RecordInput } from "@/lib/record-input";
 import { dayRange } from "@/lib/time";
-import type { RecordOwner } from "./baby-types";
 import type { BabyRecord, LatestRecords, RecordKind } from "./record-types";
 
 type Row = {
@@ -15,58 +14,36 @@ type Row = {
 };
 
 type Columns = Omit<Row, "id">;
-type Owner = { owner: RecordOwner };
 
+/** 모든 함수는 `userId` 가 속한 가족의 기록만 다룬다. */
 export type RecordRepository = {
-  create(owner: RecordOwner, input: RecordInput): number;
+  /** 그 가족의 아기가 아니거나 이미 지워졌으면 null */
+  create(
+    userId: number,
+    babyId: number,
+    input: RecordInput
+  ): Promise<number | null>;
   /** 대상이 이미 삭제되어 고칠 것이 없으면 false */
-  update(id: number, input: RecordInput): boolean;
+  update(userId: number, id: number, input: RecordInput): Promise<boolean>;
   /** 이미 끝났거나 삭제되어 끝낼 것이 없으면 false */
-  finish(id: number, endedAt: number): boolean;
-  remove(id: number): void;
+  finish(userId: number, id: number, endedAt: number): Promise<boolean>;
+  remove(userId: number, id: number): Promise<void>;
   /** 그날 시작한 기록과, 전날부터 이어진 수면 */
-  listByDay(owner: RecordOwner, dateKey: string): BabyRecord[];
-  listOngoing(owner: RecordOwner): BabyRecord[];
-  latest(owner: RecordOwner): LatestRecords;
-  count(owner: RecordOwner): number;
+  listByDay(
+    userId: number,
+    babyId: number,
+    dateKey: string
+  ): Promise<BabyRecord[]>;
+  listOngoing(userId: number, babyId: number): Promise<BabyRecord[]>;
+  latest(userId: number, babyId: number): Promise<LatestRecords>;
+  /** 기록이 없는 아기는 들어 있지 않다. */
+  countByBaby(userId: number): Promise<Map<number, number>>;
 };
 
-function hasOwnerColumn(db: Database.Database): boolean {
-  return (
-    db
-      .prepare("SELECT 1 FROM pragma_table_info('records') WHERE name = ?")
-      .get("baby_id") !== undefined
-  );
-}
-
-export function migrateRecords(db: Database.Database): void {
-  db.transaction(() => {
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS records (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        kind TEXT NOT NULL CHECK (kind IN ('breast', 'bottle', 'sleep', 'diaper')),
-        started_at INTEGER NOT NULL,
-        ended_at INTEGER CHECK (ended_at IS NULL OR ended_at >= started_at),
-        milk TEXT CHECK (milk IN ('formula', 'expressed')),
-        amount_ml INTEGER CHECK (amount_ml > 0),
-        contents TEXT CHECK (contents IN ('pee', 'poop', 'both')),
-        CHECK ((kind = 'bottle') = (milk IS NOT NULL AND amount_ml IS NOT NULL)),
-        CHECK ((kind = 'diaper') = (contents IS NOT NULL)),
-        CHECK (kind <> 'diaper' OR ended_at IS NULL)
-      ) STRICT;
-    `);
-    // 아기를 구분하지 않던 기록은 그때 있던 한 명의 것이다.
-    if (!hasOwnerColumn(db)) {
-      db.exec(`
-        ALTER TABLE records
-        ADD COLUMN baby_id INTEGER REFERENCES babies (id) ON DELETE CASCADE;
-        UPDATE records SET baby_id = (SELECT min(id) FROM babies);
-        DROP INDEX IF EXISTS records_started_at;
-        CREATE INDEX records_baby_started_at ON records (baby_id, started_at);
-      `);
-    }
-  }).immediate();
-}
+const FAMILY_BABIES = `(
+  SELECT b.id FROM babies b JOIN members m ON m.family_id = b.family_id
+  WHERE m.user_id = :userId
+)`;
 
 function toColumns(input: RecordInput): Columns {
   return {
@@ -84,7 +61,8 @@ function required<T>(value: T | null, column: string, id: number): T {
   return value;
 }
 
-function toRecord(row: Row): BabyRecord {
+function toRecord(databaseRow: DatabaseRow): BabyRecord {
+  const row = databaseRow as unknown as Row;
   const { id, started_at: startedAt, ended_at: endedAt } = row;
   switch (row.kind) {
     case "breast":
@@ -109,78 +87,101 @@ function toRecord(row: Row): BabyRecord {
   }
 }
 
-export function createRecordRepository(
-  db: Database.Database
-): RecordRepository {
-  const insert = db.prepare<Columns & Owner>(`
-    INSERT INTO records
-      (baby_id, kind, started_at, ended_at, milk, amount_ml, contents)
-    VALUES
-      (@owner, @kind, @started_at, @ended_at, @milk, @amount_ml, @contents)
-  `);
-  const update = db.prepare<Columns & { id: number }>(`
-    UPDATE records
-    SET kind = @kind, started_at = @started_at, ended_at = @ended_at,
-        milk = @milk, amount_ml = @amount_ml, contents = @contents
-    WHERE id = @id
-  `);
-  const finish = db.prepare<{ id: number; endedAt: number }>(`
-    UPDATE records SET ended_at = max(@endedAt, started_at)
-    WHERE id = @id AND kind <> 'diaper' AND ended_at IS NULL
-  `);
-  const remove = db.prepare<[number]>("DELETE FROM records WHERE id = ?");
-  // 주인이 없는 기록도 같은 조건으로 찾도록 `=` 대신 `IS` 로 비교한다.
-  const byDay = db.prepare<Owner & { start: number; end: number }, Row>(`
+export function createRecordRepository(db: Client): RecordRepository {
+  const latestOf = (kinds: string) => `
     SELECT * FROM records
-    WHERE baby_id IS @owner AND started_at < @end
-      AND (
-        started_at >= @start
-        OR (kind = 'sleep' AND (ended_at IS NULL OR ended_at > @start))
-      )
-    ORDER BY started_at DESC, id DESC
-  `);
-  const ongoing = db.prepare<[RecordOwner], Row>(`
-    SELECT * FROM records
-    WHERE baby_id IS ? AND kind <> 'diaper' AND ended_at IS NULL
-    ORDER BY started_at DESC, id DESC
-  `);
-  const latestOf = (kinds: RecordKind[]) => {
-    const placeholders = kinds.map(() => "?").join(", ");
-    const statement = db.prepare<[RecordOwner, ...RecordKind[]], Row>(`
-      SELECT * FROM records WHERE baby_id IS ? AND kind IN (${placeholders})
-      ORDER BY started_at DESC, id DESC LIMIT 1
-    `);
-    return (owner: RecordOwner) => {
-      const row = statement.get(owner, ...kinds);
-      return row ? toRecord(row) : null;
-    };
-  };
-  const count = db
-    .prepare<[RecordOwner], number>(
-      "SELECT count(*) FROM records WHERE baby_id IS ?"
-    )
-    .pluck();
-  const latestFeeding = latestOf(["breast", "bottle"]);
-  const latestSleep = latestOf(["sleep"]);
-  const latestDiaper = latestOf(["diaper"]);
+    WHERE baby_id = :babyId AND baby_id IN ${FAMILY_BABIES} AND kind IN (${kinds})
+    ORDER BY started_at DESC, id DESC LIMIT 1`;
 
   return {
-    create: (owner, input) =>
-      Number(insert.run({ ...toColumns(input), owner }).lastInsertRowid),
-    update: (id, input) =>
-      update.run({ ...toColumns(input), id }).changes === 1,
-    finish: (id, endedAt) => finish.run({ id, endedAt }).changes === 1,
-    remove: (id) => {
-      remove.run(id);
+    async create(userId, babyId, input) {
+      const { rows } = await db.execute({
+        sql: `INSERT INTO records
+                (baby_id, kind, started_at, ended_at, milk, amount_ml, contents)
+              SELECT :babyId, :kind, :started_at, :ended_at, :milk, :amount_ml, :contents
+              WHERE :babyId IN ${FAMILY_BABIES}
+              RETURNING id`,
+        args: { ...toColumns(input), userId, babyId }
+      });
+      return rows[0] ? Number(rows[0].id) : null;
     },
-    listByDay: (owner, dateKey) =>
-      byDay.all({ owner, ...dayRange(dateKey) }).map(toRecord),
-    listOngoing: (owner) => ongoing.all(owner).map(toRecord),
-    latest: (owner) => ({
-      feeding: latestFeeding(owner),
-      sleep: latestSleep(owner),
-      diaper: latestDiaper(owner)
-    }),
-    count: (owner) => count.get(owner)!
+    async update(userId, id, input) {
+      const { rowsAffected } = await db.execute({
+        sql: `UPDATE records
+              SET kind = :kind, started_at = :started_at, ended_at = :ended_at,
+                  milk = :milk, amount_ml = :amount_ml, contents = :contents
+              WHERE id = :id AND baby_id IN ${FAMILY_BABIES}`,
+        args: { ...toColumns(input), userId, id }
+      });
+      return rowsAffected === 1;
+    },
+    async finish(userId, id, endedAt) {
+      const { rowsAffected } = await db.execute({
+        sql: `UPDATE records SET ended_at = max(:endedAt, started_at)
+              WHERE id = :id AND kind <> 'diaper' AND ended_at IS NULL
+                AND baby_id IN ${FAMILY_BABIES}`,
+        args: { userId, id, endedAt }
+      });
+      return rowsAffected === 1;
+    },
+    async remove(userId, id) {
+      await db.execute({
+        sql: `DELETE FROM records WHERE id = :id AND baby_id IN ${FAMILY_BABIES}`,
+        args: { userId, id }
+      });
+    },
+    async listByDay(userId, babyId, dateKey) {
+      const { rows } = await db.execute({
+        sql: `SELECT * FROM records
+              WHERE baby_id = :babyId AND baby_id IN ${FAMILY_BABIES}
+                AND started_at < :end
+                AND (
+                  started_at >= :start
+                  OR (kind = 'sleep' AND (ended_at IS NULL OR ended_at > :start))
+                )
+              ORDER BY started_at DESC, id DESC`,
+        args: { userId, babyId, ...dayRange(dateKey) }
+      });
+      return rows.map(toRecord);
+    },
+    async listOngoing(userId, babyId) {
+      const { rows } = await db.execute({
+        sql: `SELECT * FROM records
+              WHERE baby_id = :babyId AND baby_id IN ${FAMILY_BABIES}
+                AND kind <> 'diaper' AND ended_at IS NULL
+              ORDER BY started_at DESC, id DESC`,
+        args: { userId, babyId }
+      });
+      return rows.map(toRecord);
+    },
+    async latest(userId, babyId) {
+      const args = { userId, babyId };
+      const results = await db.batch(
+        [
+          { sql: latestOf("'breast', 'bottle'"), args },
+          { sql: latestOf("'sleep'"), args },
+          { sql: latestOf("'diaper'"), args }
+        ],
+        "read"
+      );
+      const [feeding, sleep, diaper] = results.map(({ rows }) =>
+        rows[0] ? toRecord(rows[0]) : null
+      );
+      return {
+        feeding: feeding ?? null,
+        sleep: sleep ?? null,
+        diaper: diaper ?? null
+      };
+    },
+    async countByBaby(userId) {
+      const { rows } = await db.execute({
+        sql: `SELECT baby_id, count(*) AS total FROM records
+              WHERE baby_id IN ${FAMILY_BABIES} GROUP BY baby_id`,
+        args: { userId }
+      });
+      return new Map(
+        rows.map((row) => [Number(row.baby_id), Number(row.total)])
+      );
+    }
   };
 }
