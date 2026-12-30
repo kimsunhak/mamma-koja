@@ -4,14 +4,21 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-APP_DIR=$(pwd -P)
+REPO_DIR=$(pwd -P)
+APP_DIR="$REPO_DIR/apps/mamma-koja"
+DATA_DIR="$REPO_DIR/data"
 NODE=$(command -v node)
 AGENTS_DIR="$HOME/Library/LaunchAgents"
 DOMAIN="gui/$(id -u)"
 
-npm ci
-npm run build
-mkdir -p "$AGENTS_DIR" "$APP_DIR/data"
+# npm 으로 설치했던 이전 버전의 패키지가 남아 있으면 새 설치와 섞인다.
+if [ -f node_modules/.package-lock.json ]; then rm -rf node_modules; fi
+
+# pnpm 을 따로 설치하지 않아도 저장소가 정한 버전으로 실행한다.
+PNPM=$("$NODE" -p 'require("./package.json").packageManager')
+npx --yes "$PNPM" install --frozen-lockfile
+npx --yes "$PNPM" run build
+mkdir -p "$AGENTS_DIR" "$DATA_DIR"
 
 # write_agent <이름> <실행 조건 plist 조각> <node 인자...>
 write_agent() {
@@ -30,11 +37,11 @@ write_agent() {
   <key>Label</key><string>$label</string>
   <key>WorkingDirectory</key><string>$APP_DIR</string>
   <key>EnvironmentVariables</key>
-  <dict><key>MAMMA_KOJA_DATA_DIR</key><string>$APP_DIR/data</string></dict>
+  <dict><key>MAMMA_KOJA_DATA_DIR</key><string>$DATA_DIR</string></dict>
   <key>ProgramArguments</key><array>$arguments</array>
   $schedule
-  <key>StandardOutPath</key><string>$APP_DIR/data/$label.log</string>
-  <key>StandardErrorPath</key><string>$APP_DIR/data/$label.log</string>
+  <key>StandardOutPath</key><string>$DATA_DIR/$label.log</string>
+  <key>StandardErrorPath</key><string>$DATA_DIR/$label.log</string>
 </dict>
 </plist>
 PLIST

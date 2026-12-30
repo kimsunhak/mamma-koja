@@ -1,39 +1,31 @@
 {
-  "name": "mamma-koja",
-  "version": "0.1.0",
+  "name": "baby-house",
   "private": true,
-  "scripts": {
-    "dev": "next dev -H 127.0.0.1 -p 3210",
-    "build": "next build",
-    "start": "next start -H 127.0.0.1 -p 3210",
-    "lint": "biome check",
-    "format": "biome check --write",
-    "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "next build && playwright test",
-    "backup": "node scripts/backup.mjs"
-  },
-  "dependencies": {
-    "better-sqlite3": "^13.2.0",
-    "next": "16.5.3",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "server-only": "^0.0.1",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.4.2",
-    "@playwright/test": "^1.66.1",
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^25.9.13",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5",
-    "vitest": "^5.1.2"
-  },
+  "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "start": "pnpm --filter @mamma-koja/mamma-koja start",
+    "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "test:e2e": "pnpm --filter @mamma-koja/mamma-koja test:e2e",
+    "backup": "pnpm --filter @mamma-koja/mamma-koja backup",
+    "clean": "turbo clean && rm -rf node_modules",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@mamma-koja/eslint-config": "workspace:*",
+    "eslint": "9.39.5",
+    "globals": "17.13.0",
+    "prettier": "3.9.9",
+    "turbo": "2.11.7",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
   }
 }
