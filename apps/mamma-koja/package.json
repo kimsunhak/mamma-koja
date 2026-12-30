@@ -1,0 +1,39 @@
+{
+  "name": "@mamma-koja/mamma-koja",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1 -p 3210",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 3210",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "next build && playwright test",
+    "backup": "node scripts/backup.mjs",
+    "clean": "rm -rf .next .turbo"
+  },
+  "dependencies": {
+    "@mamma-koja/ui": "workspace:*",
+    "better-sqlite3": "13.2.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@mamma-koja/eslint-config": "workspace:*",
+    "@mamma-koja/tsconfig": "workspace:*",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "25.9.13",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

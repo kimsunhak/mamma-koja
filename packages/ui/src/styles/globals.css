@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@source "../../**/*.{ts,tsx}";
+@source "../../../../apps/**/*.{ts,tsx}";
+
+:root {
+  color-scheme: light;
+
+  --page: #f1f4fc;
+  --surface: #ffffff;
+  --ink: #232a4d;
+  --muted: #5f6789;
+  --line: #e4e8f5;
+  --accent: #4a50c8;
+  --accent-tint: #e5e7ff;
+  --on-accent: #ffffff;
+  --danger: #b3263f;
+  --danger-tint: #ffe6ea;
+  --card-shadow: 0 6px 20px rgb(60 72 130 / 0.08);
+
+  --breast: #b8325f;
+  --breast-tint: #ffe3ec;
+  --bottle: #8a5200;
+  --bottle-tint: #ffedc7;
+  --sleep: #4a4bc4;
+  --sleep-tint: #e4e5ff;
+  --diaper: #0a6b5f;
+  --diaper-tint: #d2f3eb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #11142a;
+    --surface: #1c2040;
+    --ink: #eceefb;
+    --muted: #a6acd0;
+    --line: #2b3056;
+    --accent: #b3b8ff;
+    --accent-tint: #2d3268;
+    --on-accent: #171a3a;
+    --danger: #ff9dad;
+    --danger-tint: #4a2036;
+    --card-shadow: none;
+
+    --breast: #ffa3c0;
+    --breast-tint: #46233f;
+    --bottle: #ffce7a;
+    --bottle-tint: #43341f;
+    --sleep: #b9bbff;
+    --sleep-tint: #2c2f66;
+    --diaper: #7fe0cd;
+    --diaper-tint: #17403f;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-tint: var(--accent-tint);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-kind: var(--kind);
+  --color-kind-tint: var(--kind-tint);
+  --color-sky-ink: var(--sky-ink);
+  --color-sky-tile: var(--sky-tile);
+  --shadow-card: var(--card-shadow);
+  --font-sans:
+    -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
+    sans-serif;
+  --font-display: var(--font-jua), var(--font-sans);
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    word-break: keep-all;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* iOS 는 16px 보다 작은 입력칸을 누르면 화면을 확대한다. */
+  input {
+    font-size: 1rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+[data-kind="breast"] {
+  --kind: var(--breast);
+  --kind-tint: var(--breast-tint);
+}
+
+[data-kind="bottle"] {
+  --kind: var(--bottle);
+  --kind-tint: var(--bottle-tint);
+}
+
+[data-kind="sleep"] {
+  --kind: var(--sleep);
+  --kind-tint: var(--sleep-tint);
+}
+
+[data-kind="diaper"] {
+  --kind: var(--diaper);
+  --kind-tint: var(--diaper-tint);
+}
+
+.sky {
+  background: linear-gradient(170deg, var(--sky-from), var(--sky-to));
+}
+
+[data-phase="night"] {
+  --sky-from: #0f1436;
+  --sky-to: #333c85;
+  --sky-ink: #f4f5ff;
+  --sky-tile: rgb(255 255 255 / 0.14);
+}
+
+[data-phase="dawn"] {
+  --sky-from: #ffd0bf;
+  --sky-to: #cdd3ff;
+  --sky-ink: #2b2a55;
+  --sky-tile: rgb(255 255 255 / 0.5);
+}
+
+[data-phase="day"] {
+  --sky-from: #9fd0ff;
+  --sky-to: #dbeeff;
+  --sky-ink: #1d2b55;
+  --sky-tile: rgb(255 255 255 / 0.5);
+}
+
+[data-phase="dusk"] {
+  --sky-from: #3f4089;
+  --sky-to: #98497e;
+  --sky-ink: #fff5f2;
+  --sky-tile: rgb(255 255 255 / 0.14);
+}
+
+.wheel {
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 35% 65%, transparent);
+}
+
+.sheet::backdrop {
+  background: rgb(10 12 32 / 0.55);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    animation: sheet-up 0.22s ease-out;
+  }
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(3rem);
+      opacity: 0;
+    }
+  }
+}
