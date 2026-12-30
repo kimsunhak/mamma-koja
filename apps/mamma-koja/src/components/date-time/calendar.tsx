@@ -52,7 +52,7 @@ export function Calendar({
         <button
           type="button"
           aria-expanded={pickingMonth}
-          className="group flex h-11 items-center gap-0.5 whitespace-nowrap rounded-xl px-1 font-display text-lg aria-expanded:text-accent"
+          className="group flex h-11 items-center gap-0.5 whitespace-nowrap rounded-xl px-1 font-extrabold text-lg aria-expanded:text-accent"
           onClick={() => setPickingMonth(!pickingMonth)}
         >
           <span className="sr-only">연도와 월 선택 </span>

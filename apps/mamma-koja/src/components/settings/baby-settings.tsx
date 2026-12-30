@@ -65,7 +65,7 @@ export function BabySettings({
           아기 추가
         </button>
       )}
-      <p role="status" className="min-h-5 text-center text-muted text-sm">
+      <p role="status" className="text-center text-muted text-sm">
         {added && "아기를 추가했어요."}
       </p>
     </div>

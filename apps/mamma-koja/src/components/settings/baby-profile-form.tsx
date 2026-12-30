@@ -48,7 +48,7 @@ export function BabyProfileForm({
     <form
       onSubmit={submit}
       aria-label={label}
-      className="space-y-4 rounded-3xl bg-surface p-4 shadow-card"
+      className="space-y-6 rounded-3xl bg-surface p-5 shadow-card"
     >
       <div>
         <label
@@ -88,19 +88,24 @@ export function BabyProfileForm({
           {error}
         </p>
       )}
-      <div className="flex gap-2">
-        {children}
-        <button
-          type="submit"
-          disabled={pending}
-          className="h-14 flex-1 rounded-2xl bg-accent font-display text-lg text-on-accent disabled:opacity-60"
+      <div>
+        <div className="flex gap-2">
+          {children}
+          <button
+            type="submit"
+            disabled={pending}
+            className="h-14 flex-1 rounded-2xl bg-accent font-bold text-on-accent disabled:opacity-60"
+          >
+            {pending ? "저장하는 중" : "저장"}
+          </button>
+        </div>
+        <p
+          role="status"
+          className="text-center text-muted text-sm not-empty:mt-3"
         >
-          {pending ? "저장하는 중" : "저장"}
-        </button>
+          {saved && "저장했어요."}
+        </p>
       </div>
-      <p role="status" className="text-center min-h-5 text-muted text-sm">
-        {saved && "저장했어요."}
-      </p>
     </form>
   );
 }

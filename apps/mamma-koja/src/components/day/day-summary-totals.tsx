@@ -14,7 +14,7 @@ function Total({
   return (
     <div data-kind={kind} className="rounded-3xl bg-kind-tint p-4 text-kind">
       <dt className="text-sm">{label}</dt>
-      <dd className="mt-1 font-display text-2xl">{value}</dd>
+      <dd className="mt-1 font-extrabold text-2xl">{value}</dd>
     </div>
   );
 }

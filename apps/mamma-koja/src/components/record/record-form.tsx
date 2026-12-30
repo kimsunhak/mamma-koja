@@ -134,7 +134,7 @@ export function RecordForm({
                 inputMode="numeric"
                 autoComplete="off"
                 placeholder="0"
-                className="min-w-0 flex-1 bg-transparent font-display text-2xl text-ink outline-none placeholder:text-muted/60"
+                className="min-w-0 flex-1 bg-transparent font-extrabold text-2xl text-ink outline-none placeholder:text-muted/60"
                 value={amount}
                 onChange={(event) =>
                   setAmount(event.target.value.replace(/\D/g, ""))
@@ -228,7 +228,7 @@ export function RecordForm({
           <button
             type="submit"
             disabled={pending}
-            className="h-14 flex-1 rounded-2xl bg-accent font-display text-lg text-on-accent disabled:opacity-60"
+            className="h-14 flex-1 rounded-2xl bg-accent font-bold text-on-accent disabled:opacity-60"
           >
             {pending ? "저장하는 중" : "저장"}
           </button>

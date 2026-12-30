@@ -15,7 +15,7 @@ export function BabySummary({
     return (
       <Link
         href="/settings"
-        className="mt-2 inline-flex h-11 items-center rounded-full bg-sky-tile px-4 font-bold text-sm"
+        className="mt-3 inline-flex h-11 items-center rounded-full bg-sky-tile px-4 font-bold text-sm"
       >
         아기 정보 넣기
       </Link>
@@ -25,20 +25,20 @@ export function BabySummary({
   const age = formatBabyAge(selected.birthDate, today);
   if (babies.length > 1) {
     return (
-      <div className="mt-2 mr-24">
+      <div className="mt-3 mr-24">
         <BabySelect
           babies={babies}
           selectedId={selected.id}
           className="bg-sky-tile"
         />
-        <p className="mt-1 text-sm">{age}</p>
+        <p className="mt-2 text-sm">{age}</p>
       </div>
     );
   }
   return (
     // 오른쪽의 해와 달에 글자가 겹치지 않게 자리를 비운다.
-    <p className="mt-1 mr-24 wrap-anywhere">
-      <span className="font-display text-lg">{selected.name}</span> ·{" "}
+    <p className="mt-2 mr-24 wrap-anywhere">
+      <span className="font-extrabold text-lg">{selected.name}</span> ·{" "}
       <span className="inline-block text-sm">{age}</span>
     </p>
   );

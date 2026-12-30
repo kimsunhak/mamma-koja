@@ -38,7 +38,7 @@ export function RecordList({
             <KindBadge kind={record.kind} />
             <span className="min-w-0 flex-1">
               <span className="block font-bold">{recordTitle(record)}</span>
-              <span className="block text-muted text-sm tabular-nums">
+              <span className="mt-1 block text-muted text-sm tabular-nums">
                 {recordTime(record, dateKey)}
               </span>
             </span>

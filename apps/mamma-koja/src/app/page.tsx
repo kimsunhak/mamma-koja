@@ -5,6 +5,7 @@ import { Sky } from "@/components/home/sky";
 import { NewRecordButton } from "@/components/record/new-record-button";
 import { OngoingCard } from "@/components/record/ongoing-card";
 import { RecordList } from "@/components/record/record-list";
+import { Section } from "@/components/section";
 import { getHomePageData } from "@/lib/api/home-page-data";
 import { RECORD_KINDS } from "@/lib/api/record-types";
 import { formatDate, toDateKey } from "@/lib/time";
@@ -23,7 +24,7 @@ export default async function HomePage() {
         <HomeStatus latest={latest} now={now} />
       </Sky>
 
-      <main className="space-y-6 px-4">
+      <main className="space-y-8 px-5">
         {ongoing.length > 0 && (
           <ul aria-label="진행 중인 기록" className="space-y-2">
             {ongoing.map((record) => (
@@ -32,10 +33,7 @@ export default async function HomePage() {
           </ul>
         )}
 
-        <section aria-labelledby="new-record">
-          <h2 id="new-record" className="mb-3 font-display text-xl">
-            기록하기
-          </h2>
+        <Section title="기록하기">
           <div className="grid grid-cols-4 gap-2">
             {RECORD_KINDS.map((kind) => (
               <NewRecordButton
@@ -45,18 +43,15 @@ export default async function HomePage() {
               />
             ))}
           </div>
-        </section>
+        </Section>
 
-        <section aria-labelledby="today">
-          <h2 id="today" className="mb-3 font-display text-xl">
-            오늘 기록
-          </h2>
+        <Section title="오늘 기록">
           <RecordList
             records={todayRecords}
             dateKey={today}
             emptyMessage="오늘은 아직 기록이 없어요."
           />
-        </section>
+        </Section>
       </main>
     </>
   );
