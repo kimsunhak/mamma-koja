@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+가족이 함께 쓰는 아기 기록 앱의 모노레포예요. 상세 문서는 `docs/`에 있고, 여기에는 포인터와 요약만 둬요.
+
+## Quick Reference
+
+| 하려는 일                                                  | 문서                                                                               |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 집 Mac 에 설치하거나 기록을 백업하고 싶어요                | [README.md](./README.md)                                                           |
+| 모노레포 구조, 앱 내부 폴더의 역할을 알고 싶어요           | [docs/architecture/overview.md](./docs/architecture/overview.md)                   |
+| 의존 방향 규칙, `packages/ui` 공유 범위 경계를 알고 싶어요 | [docs/architecture/dependency-layers.md](./docs/architecture/dependency-layers.md) |
+| 코드 스타일, Prettier/ESLint 규칙을 확인하고 싶어요        | [docs/conventions/code-style.md](./docs/conventions/code-style.md)                 |
+| 커밋 메시지 형식을 확인하고 싶어요                         | [docs/conventions/commits.md](./docs/conventions/commits.md)                       |
+| 워크스페이스에 의존성을 추가하고 싶어요                    | [docs/guides/dependencies.md](./docs/guides/dependencies.md)                       |
+| 에러가 났어요                                              | [docs/troubleshooting/common-errors.md](./docs/troubleshooting/common-errors.md)   |
+
+## 저장소 구조
+
+```
+baby-house/
+├── apps/
+│   └── mamma-koja/            # @mamma-koja/mamma-koja — 아기 기록 앱, 포트 3210
+├── packages/
+│   ├── tsconfig/              # @mamma-koja/tsconfig — 공유 tsconfig
+│   ├── eslint-config/         # @mamma-koja/eslint-config — 공유 ESLint flat config
+│   └── ui/                    # @mamma-koja/ui — 디자인 토큰 + cn() + 원시 컴포넌트
+├── data/                      # 가족의 실제 기록 (git 제외)
+├── docs/                      # 상세 문서
+├── plans/                     # 설계 결정 기록 (작성 시점 기록, 현재 정책 아님)
+└── scripts/                   # 집 Mac 설치 스크립트
+```
+
+## 의존 방향
+
+```
+packages/tsconfig → packages/eslint-config → packages/ui → apps/*
+```
+
+상세 규칙과 `packages/ui` 공유 범위 경계는 [docs/architecture/dependency-layers.md](./docs/architecture/dependency-layers.md)를 보세요.
+
+## 자주 쓰는 명령
+
+`pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm format:check`를 루트에서 실행해요. 각 명령이 하는 일은 [README.md](./README.md)의 "개발" 절에 있어요.
+
+## 기술 스택
+
+Node 22 이상, pnpm 10.33.0, Turborepo, Next 16.5.3 App Router, React 19.3.1, TypeScript 5.9.3(strict), ESLint 9.39.5(flat config), Tailwind v4(CSS-first `@theme`), SQLite(better-sqlite3), Vitest, Playwright.
+
+## 제약
+
+- **`data/`는 실제 기록이에요**: 지우거나 옮기지 않아요. 앱을 시험할 때는 `MAMMA_KOJA_DATA_DIR`로 다른 폴더를 지정해요.
+- **로그인이 없어요**: 서버는 `127.0.0.1`에만 열고, 가족 기기는 Tailscale로 접속해요. 다른 주소로 열면 누구나 기록을 보고 지울 수 있어요.
+- **시간은 한국 시간이에요**: 날짜와 시각 계산은 `apps/mamma-koja/src/lib/time.ts`를 써요.
+- **`packages/ui` 공유 범위**: 디자인 토큰 + `cn()` + props만으로 동작하는 원시 컴포넌트까지만 올려요. 기록 폼·달력 같은 도메인 컴포넌트는 앱에 남겨요.
+- **로컬 품질 게이트 없음**: git hook이 없어요. 커밋 전에 `pnpm format:check`·`pnpm lint`·`pnpm typecheck`·`pnpm test`를 손으로 돌려요.
+
+## 문서화
+
+- **톤**: 친근한 해요체예요. `plans/`는 작성 시점 기록이라 고치지 않아요.
+- **언어**: 본문은 한국어로 써요. 식별자·경로·명령은 백틱으로 감싸고 영어 원문을 유지해요.
