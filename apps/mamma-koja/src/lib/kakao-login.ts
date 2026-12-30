@@ -8,14 +8,20 @@ export type KakaoConfig = {
   redirectUri: string;
 };
 
-export type KakaoProfile = { kakaoId: string; nickname: string };
+export type KakaoProfile = {
+  kakaoId: string;
+  nickname: string;
+  /** 카카오계정에 이메일이 없거나 제공에 동의하지 않았으면 null */
+  email: string | null;
+};
 
 const tokenResponseSchema = z.object({ id_token: z.string() });
 const claimsSchema = z.object({
   sub: z.string().min(1),
   nonce: z.string(),
   // 닉네임 제공에 동의하지 않을 수 있다.
-  nickname: z.string().min(1).default("이름 없음")
+  nickname: z.string().min(1).default("이름 없음"),
+  email: z.string().min(1).nullable().default(null)
 });
 
 export function kakaoAuthorizeUrl(
@@ -64,5 +70,9 @@ export async function fetchKakaoProfile(
   });
   const claims = claimsSchema.parse(payload);
   if (claims.nonce !== nonce) throw new Error("카카오 nonce 가 다르다");
-  return { kakaoId: claims.sub, nickname: claims.nickname };
+  return {
+    kakaoId: claims.sub,
+    nickname: claims.nickname,
+    email: claims.email
+  };
 }

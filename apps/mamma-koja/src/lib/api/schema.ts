@@ -5,6 +5,7 @@ const TABLES = [
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     kakao_id TEXT NOT NULL UNIQUE,
     nickname TEXT NOT NULL,
+    email TEXT NOT NULL,
     is_app_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_app_admin IN (0, 1))
   ) STRICT`,
   `CREATE TABLE IF NOT EXISTS sessions (

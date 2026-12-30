@@ -10,8 +10,8 @@ export async function GET(request: NextRequest) {
   // 카카오 화면에서 취소하면 code 없이 돌아온다.
   if (!attempt || !code) redirect("/login?problem=retry");
 
-  const signedIn = await signInWithKakao(code, attempt);
-  if (!signedIn) redirect("/login?problem=invite");
+  const result = await signInWithKakao(code, attempt);
+  if (!result.ok) redirect(`/login?problem=${result.problem}`);
   redirect(
     attempt.invite ? `/invite/${encodeURIComponent(attempt.invite)}` : "/"
   );

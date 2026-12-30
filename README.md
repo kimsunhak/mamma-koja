@@ -6,24 +6,17 @@
 
 ## 인터넷에 올리기
 
-카카오, Turso, Vercel 계정이 필요해요. 아래의 `<주소>` 는 Vercel 이 정해 주는 `https://<프로젝트 이름>.vercel.app` 이에요.
+카카오와 Vercel 계정이 필요해요. 아래의 `<주소>` 는 Vercel 이 정해 주는 `https://<프로젝트 이름>.vercel.app` 이에요.
 
-1. **Turso**: 데이터베이스를 도쿄(`aws-ap-northeast-1`)에 만들고, 데이터베이스 주소(`libsql://` 로 시작)와 토큰을 복사해요.
-2. **카카오 디벨로퍼스**: 앱을 만들고 아래처럼 설정해요. 메뉴 위치는 [카카오 로그인 설정 문서](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite)에서 확인해요.
+1. **Vercel 프로젝트**: 이 GitHub 저장소를 가져오고 Root Directory 를 `apps/mamma-koja` 로 정해요. 환경 변수가 아직 없어서 첫 배포에서는 로그인할 수 없어요.
+2. **데이터베이스**: Vercel 의 [Turso Cloud](https://vercel.com/marketplace/tursocloud) 에서 무료 데이터베이스를 만들고 이 프로젝트의 Production 에 연결해요. 지역을 고를 수 있으면 도쿄를 골라요. 환경 변수 이름 앞에 붙이는 prefix 는 비워 둬요. 앱은 `TURSO_DATABASE_URL` 과 `TURSO_AUTH_TOKEN` 이라는 이름만 읽어요.
+3. **카카오 디벨로퍼스**: 앱을 만들고 아래처럼 설정해요. 메뉴 위치는 [카카오 로그인 설정 문서](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite)에서 확인해요.
+   - [비즈 앱](https://developers.kakao.com/docs/latest/ko/app-setting/app)으로 전환해요. 이메일을 받으려면 필요해요. 사업자등록번호가 없으면 개인 개발자 비즈 앱으로 전환해요.
    - 카카오 로그인과 OpenID Connect 를 켜요.
-   - 동의항목에서 닉네임을 받도록 설정해요.
+   - 동의항목에서 닉네임과 카카오계정 이메일을 필수 동의로 설정해요.
    - REST API 키의 리다이렉트 URI 에 `<주소>/api/auth/kakao/callback` 을 넣어요.
-   - REST API 키와 클라이언트 시크릿을 복사해요.
-3. **Vercel**: 이 GitHub 저장소를 가져오고 Root Directory 를 `apps/mamma-koja` 로 정해요. 아래 환경 변수를 Production 에만 넣고 배포해요.
-
-   | 이름                  | 값                               |
-   | --------------------- | -------------------------------- |
-   | `TURSO_DATABASE_URL`  | 1번에서 복사한 주소              |
-   | `TURSO_AUTH_TOKEN`    | 1번에서 복사한 토큰              |
-   | `KAKAO_REST_API_KEY`  | 2번에서 복사한 REST API 키       |
-   | `KAKAO_CLIENT_SECRET` | 2번에서 복사한 클라이언트 시크릿 |
-
-4. **첫 가족 만들기**: 이 저장소에서 `apps/mamma-koja/.env.production.local` 파일을 만들고 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `APP_ORIGIN=<주소>` 를 적어요. 이 파일은 git 에 올라가지 않아요. 아래 명령이 보여주는 링크를 열고 로그인하면 첫 가족을 만들고 앱 관리자가 돼요.
+   - REST API 키와 클라이언트 시크릿을 Vercel 프로젝트의 Production 환경 변수 `KAKAO_REST_API_KEY` 와 `KAKAO_CLIENT_SECRET` 에 넣고 다시 배포해요.
+4. **첫 가족 만들기**: 이 저장소에서 `apps/mamma-koja/.env.production.local` 파일을 만들고 Vercel 에 있는 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` 값과 `APP_ORIGIN=<주소>` 를 적어요. 이 파일은 git 에 올라가지 않아요. 아래 명령이 보여주는 링크를 열고 로그인하면 첫 가족을 만들고 앱 관리자가 돼요.
 
    ```sh
    pnpm --filter @mamma-koja/mamma-koja invite:first-family

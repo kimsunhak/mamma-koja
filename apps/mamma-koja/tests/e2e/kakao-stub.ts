@@ -1,6 +1,11 @@
 import { createServer } from "node:http";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
-import { KAKAO_CLIENT_ID, KAKAO_PORT, KAKAO_URL } from "./servers";
+import {
+  KAKAO_CLIENT_ID,
+  KAKAO_PORT,
+  KAKAO_URL,
+  KAKAO_USER_WITHOUT_EMAIL
+} from "./servers";
 
 const KEY_ID = "e2e";
 
@@ -41,7 +46,10 @@ async function main() {
       const nickname = decodeURIComponent(code.slice(0, separator));
       const idToken = await new SignJWT({
         nonce: code.slice(separator + 1),
-        nickname
+        nickname,
+        ...(nickname !== KAKAO_USER_WITHOUT_EMAIL && {
+          email: `${nickname}@example.com`
+        })
       })
         .setProtectedHeader({ alg: "RS256", kid: KEY_ID })
         .setIssuer(KAKAO_URL)

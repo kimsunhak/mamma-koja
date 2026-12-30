@@ -16,7 +16,11 @@ beforeEach(async () => {
 });
 
 const saveUser = (name: string) =>
-  users.save({ kakaoId: `kakao-${name}`, nickname: name });
+  users.save({
+    kakaoId: `kakao-${name}`,
+    nickname: name,
+    email: `${name}@example.com`
+  });
 
 describe("새 가족 링크", () => {
   it("링크로 가족을 만든 사람이 가족 관리자가 된다", async () => {

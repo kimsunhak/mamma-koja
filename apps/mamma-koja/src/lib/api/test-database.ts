@@ -17,7 +17,8 @@ export async function addFamily(db: Client, name: string) {
   const families = createFamilyRepository(db);
   const adminId = await users.save({
     kakaoId: `kakao-${name}`,
-    nickname: name
+    nickname: name,
+    email: `${name}@example.com`
   });
   const token = await families.issueFirstFamilyInvite(NOW);
   const familyId = await families.create(adminId, token, `${name}네`, NOW);
@@ -33,7 +34,8 @@ export async function addMember(
   const families = createFamilyRepository(db);
   const userId = await createUserRepository(db).save({
     kakaoId: `kakao-${nickname}`,
-    nickname
+    nickname,
+    email: `${nickname}@example.com`
   });
   const token = await families.issueMemberInvite(
     family.adminId,

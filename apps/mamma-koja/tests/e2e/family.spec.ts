@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { createFamilyRepository } from "../../src/lib/api/families";
+import { KAKAO_USER_WITHOUT_EMAIL } from "./servers";
 import { addBabies, expect, signInAs, test, useKakaoAs } from "./test";
 
 function memberList(page: Page) {
@@ -28,6 +29,7 @@ test("첫 가족을 만들고, 초대받은 가족이 같은 기록을 본다", 
   await page.getByRole("button", { name: "오늘", exact: true }).click();
   await page.getByRole("button", { name: "저장" }).click();
   await expect(page.getByText("아기를 추가했어요.")).toBeVisible();
+  await expect(page.getByText("엄마@example.com")).toBeVisible();
   await page.getByRole("button", { name: "가족 초대 링크 만들기" }).click();
   const link = await page.getByLabel("초대 링크", { exact: true }).inputValue();
   await page.goto("/");
@@ -68,6 +70,23 @@ test("초대받지 않은 사람은 들어올 수 없고 저장되지 않는다"
   await expect(page.getByRole("heading")).toHaveText(
     "쓸 수 없는 초대 링크예요"
   );
+});
+
+test("이메일이 없으면 저장하지 않고 이유를 안내한다", async ({
+  page,
+  db,
+  baseURL
+}) => {
+  const token = await createFamilyRepository(db).issueFirstFamilyInvite(
+    Date.now()
+  );
+  await useKakaoAs(page.context(), baseURL!, KAKAO_USER_WITHOUT_EMAIL);
+  await page.goto(`/invite/${token}`);
+  await page.getByRole("link", { name: "카카오로 로그인" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "이메일이 있어야 로그인할 수 있어요."
+  );
+  expect((await db.execute("SELECT 1 FROM users")).rows).toEqual([]);
 });
 
 test("카카오에서 취소하면 다시 시도하게 안내한다", async ({ page, db }) => {

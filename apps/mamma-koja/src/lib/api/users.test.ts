@@ -4,7 +4,7 @@ import { DAY_MS } from "@/lib/time";
 import { NOW, openTestDatabase } from "./test-database";
 import { createUserRepository, type UserRepository } from "./users";
 
-const MOM = { kakaoId: "1001", nickname: "엄마" };
+const MOM = { kakaoId: "1001", nickname: "엄마", email: "mom@example.com" };
 
 let db: Client;
 let users: UserRepository;
@@ -15,13 +15,14 @@ beforeEach(async () => {
 });
 
 describe("사용자와 로그인", () => {
-  it("다시 로그인하면 같은 사람으로 보고 바뀐 닉네임을 저장한다", async () => {
+  it("다시 로그인하면 같은 사람으로 보고 바뀐 닉네임과 이메일을 저장한다", async () => {
     const id = await users.save(MOM);
-    expect(await users.save({ ...MOM, nickname: "콩이 엄마" })).toBe(id);
+    const changed = { nickname: "콩이 엄마", email: "new@example.com" };
+    expect(await users.save({ ...MOM, ...changed })).toBe(id);
     const token = await users.startSession(id, NOW);
     expect(await users.findBySession(token, NOW)).toEqual({
       id,
-      nickname: "콩이 엄마",
+      ...changed,
       isAppAdmin: false
     });
   });

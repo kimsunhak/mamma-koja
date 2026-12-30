@@ -47,7 +47,12 @@ export default async function SettingsPage() {
         </Section>
       )}
       <Section title="내 계정">
-        <p className="mb-3 text-muted">{viewer.nickname}</p>
+        <div className="mb-3">
+          <p className="wrap-anywhere font-bold">{viewer.nickname}</p>
+          <p className="mt-1 wrap-anywhere text-muted text-sm">
+            {viewer.email}
+          </p>
+        </div>
         <LogOutButton />
       </Section>
     </main>

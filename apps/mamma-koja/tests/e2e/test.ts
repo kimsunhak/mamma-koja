@@ -35,13 +35,13 @@ export const test = base.extend<{ db: Client; household: Household }>({
     const db = createClient({
       url: `file:${path.join(dataDir, "development.db")}`
     });
-    await createSchema(db);
     await db.batch(
       ["records", "babies", "invites", "members", "families"]
         .concat("sessions", "users")
-        .map((table) => `DELETE FROM ${table}`),
+        .map((table) => `DROP TABLE IF EXISTS ${table}`),
       "write"
     );
+    await createSchema(db);
     await provide(db);
     db.close();
   },
@@ -67,7 +67,11 @@ export async function signInAs(
   nickname: string
 ): Promise<number> {
   const users = createUserRepository(db);
-  const id = await users.save({ kakaoId: `kakao-${nickname}`, nickname });
+  const id = await users.save({
+    kakaoId: `kakao-${nickname}`,
+    nickname,
+    email: `${nickname}@example.com`
+  });
   const session = await users.startSession(id, Date.now());
   await context.addCookies([{ name: "session", value: session, url: baseURL }]);
   return id;
