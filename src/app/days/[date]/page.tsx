@@ -1,20 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { DayNavigator } from "@/components/day-navigator";
 import { RecordList } from "@/components/record-list";
 import type { RecordKind } from "@/lib/records/record";
 import { summarizeDay } from "@/lib/records/summary";
 import { getRecordRepository } from "@/lib/store";
-import {
-  formatDate,
-  formatDuration,
-  isDateKey,
-  shiftDateKey,
-  toDateKey,
-} from "@/lib/time";
-
-const arrow =
-  "grid size-12 place-items-center rounded-2xl bg-surface text-2xl text-muted shadow-card";
+import { formatDuration, isDateKey, toDateKey } from "@/lib/time";
 
 function Total({
   kind,
@@ -39,35 +30,12 @@ export default async function DayPage({ params }: PageProps<"/days/[date]">) {
   if (!isDateKey(date)) notFound();
 
   const now = Date.now();
-  const isPast = date < toDateKey(now);
   const records = getRecordRepository().listByDay(date);
   const summary = summarizeDay(records, date, now);
 
   return (
     <main className="space-y-6 px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
-      <div className="flex items-center justify-between gap-2">
-        <Link
-          href={`/days/${shiftDateKey(date, -1)}`}
-          aria-label="전날"
-          className={arrow}
-        >
-          ‹
-        </Link>
-        <h1 className="text-center font-display text-2xl">
-          {formatDate(date)}
-        </h1>
-        {isPast ? (
-          <Link
-            href={`/days/${shiftDateKey(date, 1)}`}
-            aria-label="다음 날"
-            className={arrow}
-          >
-            ›
-          </Link>
-        ) : (
-          <span className="size-12" />
-        )}
-      </div>
+      <DayNavigator date={date} today={toDateKey(now)} />
 
       <dl className="grid grid-cols-2 gap-2">
         <Total kind="breast" label="수유" value={`${summary.feedingCount}번`} />
@@ -84,7 +52,7 @@ export default async function DayPage({ params }: PageProps<"/days/[date]">) {
         <Total
           kind="diaper"
           label="기저귀"
-          value={`소변 ${summary.peeCount} 대변 ${summary.poopCount}`}
+          value={`소변\u00a0${summary.peeCount} 대변\u00a0${summary.poopCount}`}
         />
       </dl>
 

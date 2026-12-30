@@ -158,7 +158,13 @@ export function RecordForm({
         />
       )}
 
-      <TimeField legend={words.start} value={start} onChange={setStart} />
+      <TimeField
+        legend={words.start}
+        value={start}
+        onChange={(change) =>
+          setStart((current) => ({ ...current, ...change }))
+        }
+      />
 
       {"end" in words && (
         <div className="space-y-4">
@@ -174,7 +180,13 @@ export function RecordForm({
             }
           />
           {end && (
-            <TimeField legend={words.end} value={end} onChange={setEnd} />
+            <TimeField
+              legend={words.end}
+              value={end}
+              onChange={(change) =>
+                setEnd((current) => current && { ...current, ...change })
+              }
+            />
           )}
         </div>
       )}

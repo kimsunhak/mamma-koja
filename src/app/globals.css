@@ -87,13 +87,8 @@
   }
 
   /* iOS 는 16px 보다 작은 입력칸을 누르면 화면을 확대한다. */
-  input,
-  select {
+  input {
     font-size: 1rem;
-  }
-
-  select {
-    appearance: none;
   }
 
   :focus-visible {
@@ -152,6 +147,11 @@
   --sky-to: #98497e;
   --sky-ink: #fff5f2;
   --sky-tile: rgb(255 255 255 / 0.14);
+}
+
+.wheel {
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 35% 65%, transparent);
 }
 
 .sheet::backdrop {

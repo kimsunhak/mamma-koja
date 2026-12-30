@@ -83,3 +83,50 @@ export function formatDate(dateKey: string): string {
     weekday: "long",
   }).format(new Date(`${dateKey}T00:00:00Z`));
 }
+
+/** YYYY-MM-DD 에서 YYYY-MM 만 꺼낸다. */
+export function toMonthKey(dateKey: string): string {
+  return dateKey.slice(0, 7);
+}
+
+export function shiftMonthKey(monthKey: string, months: number): string {
+  const [year, month] = monthKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1 + months, 1))
+    .toISOString()
+    .slice(0, 7);
+}
+
+export function formatMonth(monthKey: string): string {
+  const [year, month] = monthKey.split("-").map(Number);
+  return `${year}년 ${month}월`;
+}
+
+/** 같은 달의 다른 연도. 아직 오지 않은 달이 되면 이번 달로 맞춘다. */
+export function withYear(
+  monthKey: string,
+  year: number,
+  currentMonthKey: string,
+): string {
+  const moved = `${year}${monthKey.slice(4)}`;
+  return moved > currentMonthKey ? currentMonthKey : moved;
+}
+
+/** 일요일부터 시작하는 달력 칸. 1일 앞의 빈칸은 null 이다. */
+export function monthGrid(monthKey: string): (string | null)[] {
+  const [year, month] = monthKey.split("-").map(Number);
+  const leadingBlanks = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const dayCount = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return [
+    ...Array<null>(leadingBlanks).fill(null),
+    ...Array.from(
+      { length: dayCount },
+      (_, index) => `${monthKey}-${String(index + 1).padStart(2, "0")}`,
+    ),
+  ];
+}
+
+export function formatRelativeDate(dateKey: string, todayKey: string): string {
+  if (dateKey === todayKey) return "오늘";
+  if (dateKey === shiftDateKey(todayKey, -1)) return "어제";
+  return formatDate(dateKey).split(" ").slice(0, 2).join(" ");
+}
