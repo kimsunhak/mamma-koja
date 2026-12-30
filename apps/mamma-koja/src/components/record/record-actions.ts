@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getRecordRepository } from "@/lib/api/database-client";
 import { parseRecordInput, type RecordInput } from "@/lib/record-input";
-
-export type ActionResult = { ok: true } | { ok: false; message: string };
+import type { ActionResult } from "../action-result";
 
 const GONE: ActionResult = {
   ok: false,
