@@ -8,7 +8,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 const now = at("2026-12-29T15:00");
 
 describe("하루 합계", () => {
-  it("수유 횟수, 분유·유축 총량, 기저귀 횟수를 센다", () => {
+  it("수유 횟수, 먹은 양과 짠 양, 기저귀 횟수를 센다", () => {
     const records: BabyRecord[] = [
       {
         id: 1,
@@ -18,18 +18,16 @@ describe("하루 합계", () => {
       },
       {
         id: 2,
-        kind: "bottle",
+        kind: "formula",
         startedAt: at("2026-12-29T06:00"),
         endedAt: at("2026-12-29T06:20"),
-        milk: "formula",
         amountMl: 120
       },
       {
         id: 3,
-        kind: "bottle",
+        kind: "expressed",
         startedAt: at("2026-12-29T09:00"),
         endedAt: at("2026-12-29T09:20"),
-        milk: "expressed",
         amountMl: 80
       },
       {
@@ -49,12 +47,20 @@ describe("하루 합계", () => {
         kind: "diaper",
         startedAt: at("2026-12-29T10:00"),
         contents: "both"
+      },
+      {
+        id: 7,
+        kind: "pumping",
+        startedAt: at("2026-12-29T11:00"),
+        amountMl: 150
       }
     ];
 
     expect(summarizeDay(records, "2026-12-29", now)).toEqual({
       feedingCount: 3,
-      bottleTotalMl: 200,
+      expressedMl: 80,
+      formulaMl: 120,
+      pumpedMl: 150,
       sleepMs: 0,
       peeCount: 2,
       poopCount: 2

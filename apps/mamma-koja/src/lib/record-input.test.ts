@@ -16,12 +16,13 @@ describe("기록 입력 검증", () => {
     { kind: "breast", startedAt: ago(20), endedAt: ago(5) },
     { kind: "breast", startedAt: ago(20), endedAt: null },
     {
-      kind: "bottle",
+      kind: "formula",
       startedAt: ago(20),
       endedAt: ago(5),
-      milk: "formula",
       amountMl: 120
     },
+    { kind: "expressed", startedAt: ago(20), endedAt: null, amountMl: 500 },
+    { kind: "pumping", startedAt: ago(20), amountMl: 1000 },
     { kind: "sleep", startedAt: ago(600), endedAt: null },
     { kind: "diaper", startedAt: ago(1), contents: "both" }
   ])("올바른 $kind 기록을 받는다", (raw) => {
@@ -48,13 +49,18 @@ describe("기록 입력 검증", () => {
     ).toContain("시작보다 빨라요");
   });
 
+  it.each([null, 0, 1001])("짠 양 %s 를 거절한다", (amountMl) => {
+    expect(
+      messageOf({ kind: "pumping", startedAt: ago(10), amountMl })
+    ).toContain("짠 양");
+  });
+
   it.each([null, 0, 501])("분유 양 %s 를 거절한다", (amountMl) => {
     expect(
       messageOf({
-        kind: "bottle",
+        kind: "formula",
         startedAt: ago(10),
         endedAt: null,
-        milk: "formula",
         amountMl
       })
     ).toContain("먹은 양");

@@ -7,17 +7,22 @@ const CLOCK_SKEW_MS = 2 * MINUTE_MS;
 const timestamp = z.number().int().positive();
 const period = { startedAt: timestamp, endedAt: timestamp.nullable() };
 
+const amount = (label: string, max: number) =>
+  z
+    .number(`${label}을 입력해 주세요.`)
+    .int(`${label}은 소수점 없이 입력해 주세요.`)
+    .min(1, `${label}을 입력해 주세요.`)
+    .max(max, `${label}은 ${max}ml 이하로 입력해 주세요.`);
+const eatenMl = amount("먹은 양", 500);
+
 const recordInputSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("breast"), ...period }),
+  z.object({ kind: z.literal("expressed"), ...period, amountMl: eatenMl }),
+  z.object({ kind: z.literal("formula"), ...period, amountMl: eatenMl }),
   z.object({
-    kind: z.literal("bottle"),
-    ...period,
-    milk: z.enum(["formula", "expressed"]),
-    amountMl: z
-      .number("먹은 양을 입력해 주세요.")
-      .int("먹은 양은 소수점 없이 입력해 주세요.")
-      .min(1, "먹은 양을 입력해 주세요.")
-      .max(500, "먹은 양은 500ml 이하로 입력해 주세요.")
+    kind: z.literal("pumping"),
+    startedAt: timestamp,
+    amountMl: amount("짠 양", 1000)
   }),
   z.object({ kind: z.literal("sleep"), ...period }),
   z.object({
@@ -49,7 +54,7 @@ export function parseRecordInput(raw: unknown, now: number): ParseResult {
       message: "아직 오지 않은 시각이에요. 오전·오후를 확인해 주세요."
     };
   }
-  if (input.kind !== "diaper" && input.endedAt !== null) {
+  if ("endedAt" in input && input.endedAt !== null) {
     if (input.endedAt < input.startedAt) {
       return {
         ok: false,

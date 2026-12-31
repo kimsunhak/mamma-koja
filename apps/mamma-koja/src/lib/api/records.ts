@@ -1,11 +1,12 @@
 import type { Pool } from "pg";
 import type { RecordInput } from "@/lib/record-input";
 import { dayRange } from "@/lib/time";
-import type { BabyRecord, LatestRecords, RecordKind } from "./record-types";
+import type { BabyRecord, LatestRecords } from "./record-types";
 
 type Row = {
   id: number;
-  kind: RecordKind;
+  /** 유축수유와 분유수유는 `bottle` 이고 `milk` 로 나눈다. */
+  kind: "breast" | "bottle" | "pumping" | "sleep" | "diaper";
   started_at: number;
   ended_at: number | null;
   milk: "formula" | "expressed" | null;
@@ -44,15 +45,19 @@ const FAMILY_BABIES = `(
   WHERE m.user_id = $1
 )`;
 
+/** 한순간의 일이라 끝난 시각이 없는 기록 */
+const KINDS_WITHOUT_END = "'pumping', 'diaper'";
+
 /** `kind, started_at, ended_at, milk, amount_ml, contents` 순서 */
 function toColumns(input: RecordInput) {
-  const bottle = input.kind === "bottle" ? input : null;
+  const milk =
+    input.kind === "expressed" || input.kind === "formula" ? input.kind : null;
   return [
-    input.kind,
+    milk ? "bottle" : input.kind,
     input.startedAt,
-    input.kind === "diaper" ? null : input.endedAt,
-    bottle?.milk ?? null,
-    bottle?.amountMl ?? null,
+    "endedAt" in input ? input.endedAt : null,
+    milk,
+    "amountMl" in input ? input.amountMl : null,
     input.kind === "diaper" ? input.contents : null
   ];
 }
@@ -71,10 +76,16 @@ function toRecord(row: Row): BabyRecord {
     case "bottle":
       return {
         id,
-        kind: "bottle",
+        kind: required(row.milk, "milk", id),
         startedAt,
         endedAt,
-        milk: required(row.milk, "milk", id),
+        amountMl: required(row.amount_ml, "amount_ml", id)
+      };
+    case "pumping":
+      return {
+        id,
+        kind: "pumping",
+        startedAt,
         amountMl: required(row.amount_ml, "amount_ml", id)
       };
     case "diaper":
@@ -119,7 +130,7 @@ export function createRecordRepository(db: Pool): RecordRepository {
     async finish(userId, id, endedAt) {
       const { rowCount } = await db.query(
         `UPDATE records SET ended_at = greatest($3, started_at)
-         WHERE id = $2 AND kind <> 'diaper' AND ended_at IS NULL
+         WHERE id = $2 AND kind NOT IN (${KINDS_WITHOUT_END}) AND ended_at IS NULL
            AND baby_id IN ${FAMILY_BABIES}`,
         [userId, id, endedAt]
       );
@@ -150,7 +161,7 @@ export function createRecordRepository(db: Pool): RecordRepository {
       const { rows } = await db.query<Row>(
         `SELECT * FROM records
          WHERE baby_id = $2 AND baby_id IN ${FAMILY_BABIES}
-           AND kind <> 'diaper' AND ended_at IS NULL
+           AND kind NOT IN (${KINDS_WITHOUT_END}) AND ended_at IS NULL
          ORDER BY started_at DESC, id DESC`,
         [userId, babyId]
       );

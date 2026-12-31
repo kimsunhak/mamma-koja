@@ -35,7 +35,7 @@ export default async function HomePage() {
           )}
 
           <Section title="기록하기">
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {RECORD_KINDS.map((kind) => (
                 <NewRecordButton
                   key={kind}

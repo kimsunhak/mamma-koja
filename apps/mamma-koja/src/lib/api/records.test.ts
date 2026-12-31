@@ -40,7 +40,7 @@ beforeEach(async () => {
 });
 
 describe("기록 저장소", () => {
-  it("네 종류의 기록을 저장한 그대로, 최신순으로 돌려준다", async () => {
+  it("모든 종류의 기록을 저장한 그대로, 최신순으로 돌려준다", async () => {
     const inputs = [
       {
         kind: "breast",
@@ -48,12 +48,18 @@ describe("기록 저장소", () => {
         endedAt: at("2026-12-29T01:20")
       },
       {
-        kind: "bottle",
-        startedAt: at("2026-12-29T04:00"),
-        endedAt: at("2026-12-29T04:15"),
-        milk: "expressed",
+        kind: "expressed",
+        startedAt: at("2026-12-29T03:00"),
+        endedAt: at("2026-12-29T03:15"),
         amountMl: 90
       },
+      {
+        kind: "formula",
+        startedAt: at("2026-12-29T04:00"),
+        endedAt: null,
+        amountMl: 120
+      },
+      { kind: "pumping", startedAt: at("2026-12-29T04:30"), amountMl: 150 },
       { kind: "sleep", startedAt: at("2026-12-29T05:00"), endedAt: null },
       { kind: "diaper", startedAt: at("2026-12-29T07:00"), contents: "both" }
     ] as const;
@@ -141,13 +147,39 @@ describe("기록 저장소", () => {
       endedAt: null
     });
     const bottle = await create(baby, {
-      kind: "bottle",
+      kind: "formula",
       startedAt: at("2026-12-29T04:00"),
       endedAt: null,
-      milk: "formula",
       amountMl: 100
     });
     expect((await repository.latest(user, baby)).feeding?.id).toBe(bottle);
+  });
+
+  it("유축은 수유나 진행 중인 기록으로 보지 않는다", async () => {
+    const id = await create(baby, {
+      kind: "pumping",
+      startedAt: at("2026-12-29T04:00"),
+      amountMl: 150
+    });
+    expect((await repository.latest(user, baby)).feeding).toBeNull();
+    expect(await repository.listOngoing(user, baby)).toEqual([]);
+    expect(await repository.finish(user, id, at("2026-12-29T05:00"))).toBe(
+      false
+    );
+  });
+
+  it("분유수유로 잘못 적은 기록을 유축수유로 고친다", async () => {
+    const feeding = {
+      startedAt: at("2026-12-29T04:00"),
+      endedAt: at("2026-12-29T04:15"),
+      amountMl: 90
+    };
+    const id = await create(baby, { kind: "formula", ...feeding });
+    const changed = { kind: "expressed", ...feeding } as const;
+    expect(await repository.update(user, id, changed)).toBe(true);
+    expect(await repository.listByDay(user, baby, "2026-12-29")).toEqual([
+      { ...changed, id }
+    ]);
   });
 
   it("다른 아기의 기록과 섞이지 않는다", async () => {

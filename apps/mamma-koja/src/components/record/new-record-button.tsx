@@ -30,7 +30,7 @@ export function NewRecordButton({
           babyName: showsBabyName ? baby.name : null
         })
       }
-      className="flex h-24 flex-col items-center justify-center gap-1.5 rounded-3xl bg-kind-tint text-kind transition-transform active:scale-95"
+      className="flex h-20 flex-col items-center justify-center gap-1 rounded-3xl bg-kind-tint text-kind transition-transform active:scale-95"
     >
       <KindIcon kind={kind} className="size-8" />
       <span className="whitespace-nowrap font-bold text-sm">

@@ -23,8 +23,12 @@
 
   --breast: #b8325f;
   --breast-tint: #ffe3ec;
-  --bottle: #8a5200;
-  --bottle-tint: #ffedc7;
+  --expressed: #8b3a9c;
+  --expressed-tint: #f7e4fb;
+  --formula: #8a5200;
+  --formula-tint: #ffedc7;
+  --pumping: #0b629b;
+  --pumping-tint: #d8eeff;
   --sleep: #4a4bc4;
   --sleep-tint: #e4e5ff;
   --diaper: #0a6b5f;
@@ -48,8 +52,12 @@
 
     --breast: #ffa3c0;
     --breast-tint: #46233f;
-    --bottle: #ffce7a;
-    --bottle-tint: #43341f;
+    --expressed: #eaacf6;
+    --expressed-tint: #40264c;
+    --formula: #ffce7a;
+    --formula-tint: #43341f;
+    --pumping: #93d1ff;
+    --pumping-tint: #183955;
     --sleep: #b9bbff;
     --sleep-tint: #2c2f66;
     --diaper: #7fe0cd;
@@ -109,9 +117,19 @@
   --kind-tint: var(--breast-tint);
 }
 
-[data-kind="bottle"] {
-  --kind: var(--bottle);
-  --kind-tint: var(--bottle-tint);
+[data-kind="expressed"] {
+  --kind: var(--expressed);
+  --kind-tint: var(--expressed-tint);
+}
+
+[data-kind="formula"] {
+  --kind: var(--formula);
+  --kind-tint: var(--formula-tint);
+}
+
+[data-kind="pumping"] {
+  --kind: var(--pumping);
+  --kind-tint: var(--pumping-tint);
 }
 
 [data-kind="sleep"] {

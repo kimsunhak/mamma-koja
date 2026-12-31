@@ -18,7 +18,7 @@ export type HomePageData = {
 };
 
 function isOngoing(record: BabyRecord): record is PeriodRecord {
-  return record.kind !== "diaper" && record.endedAt === null;
+  return "endedAt" in record && record.endedAt === null;
 }
 
 export async function getHomePageData(): Promise<HomePageData> {
