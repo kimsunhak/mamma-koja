@@ -133,6 +133,11 @@ test("관리자가 권한을 바꾸고 구성원을 내보낸다", async ({
     grandma.getByRole("button", { name: "가족 초대 링크 만들기" })
   ).toBeVisible();
 
+  await page.getByRole("button", { name: "가족 초대 링크 만들기" }).click();
+  const link = page.getByLabel("초대 링크");
+  await expect(link).toHaveValue(/\/invite\//);
+  const address = await link.inputValue();
+
   await row.getByRole("button", { name: "내보내기" }).click();
   await page
     .getByRole("dialog", { name: "할머니 님을 내보낼까요?" })
@@ -143,6 +148,10 @@ test("관리자가 권한을 바꾸고 구성원을 내보낸다", async ({
   await expect(grandma.getByRole("banner")).toContainText(
     "들어간 가족이 없어요"
   );
+
+  await expect(link).toBeHidden();
+  await grandma.goto(address);
+  await expect(grandma.getByText("쓸 수 없는 초대 링크예요")).toBeVisible();
   await grandmaContext.close();
 });
 

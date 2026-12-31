@@ -145,6 +145,26 @@ describe("가족 구성원 관리", () => {
     expect(await families.list(grandma)).toEqual([]);
   });
 
+  it("내보낸 사람은 전에 받은 링크로 다시 들어올 수 없다", async () => {
+    const { adminId, familyId } = await addFamily(db, "콩이");
+    const { adminId: neighbor, familyId: neighborId } = await addFamily(
+      db,
+      "이웃"
+    );
+    const token = await families.issueMemberInvite(adminId, familyId, NOW);
+    const other = await families.issueMemberInvite(neighbor, neighborId, NOW);
+    const grandma = await saveUser("할머니");
+    await families.join(grandma, token!, NOW);
+
+    expect(await families.removeMember(grandma, familyId, adminId)).toBe(false);
+    expect(await families.findInvite(token!, NOW)).not.toBeNull();
+
+    expect(await families.removeMember(adminId, familyId, grandma)).toBe(true);
+    expect(await families.join(grandma, token!, NOW)).toBe(false);
+    expect(await families.list(grandma)).toEqual([]);
+    expect(await families.findInvite(other!, NOW)).not.toBeNull();
+  });
+
   it("마지막 관리자는 내보내거나 구성원으로 바꿀 수 없다", async () => {
     const family = await addFamily(db, "콩이");
     const { adminId, familyId } = family;
