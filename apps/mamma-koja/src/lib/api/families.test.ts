@@ -123,10 +123,50 @@ describe("가족 구성원 관리", () => {
     const member = await addMember(db, family, "할머니");
     const { adminId: outsider } = await addFamily(db, "이웃");
     expect(await families.listMembers(member, family.familyId)).toEqual([
-      { userId: family.adminId, nickname: "콩이", role: "admin" },
-      { userId: member, nickname: "할머니", role: "member" }
+      {
+        userId: family.adminId,
+        nickname: "콩이",
+        role: "admin",
+        description: ""
+      },
+      { userId: member, nickname: "할머니", role: "member", description: "" }
     ]);
     expect(await families.listMembers(outsider, family.familyId)).toEqual([]);
+  });
+
+  it("설명은 본인과 관리자만 고친다", async () => {
+    const family = await addFamily(db, "콩이");
+    const { adminId, familyId } = family;
+    const dad = await addMember(db, family, "아빠");
+    const grandma = await addMember(db, family, "할머니");
+    const { adminId: outsider } = await addFamily(db, "이웃");
+    const describeAs = (actor: number, description: string) =>
+      families.setDescription(actor, familyId, grandma, description);
+    const description = async () =>
+      (await families.listMembers(dad, familyId)).find(
+        ({ userId }) => userId === grandma
+      )?.description;
+
+    expect(await describeAs(grandma, "외할머니")).toBe(true);
+    for (const actor of [dad, outsider]) {
+      expect(await describeAs(actor, "모르는 사람")).toBe(false);
+    }
+    expect(await description()).toBe("외할머니");
+    expect(await describeAs(adminId, "")).toBe(true);
+    expect(await description()).toBe("");
+  });
+
+  it("설명은 가족마다 따로 저장한다", async () => {
+    const son = await addFamily(db, "아들");
+    const daughter = await addFamily(db, "딸");
+    const grandma = await addMember(db, son, "할머니");
+    await addMember(db, daughter, "할머니");
+    await families.setDescription(grandma, son.familyId, grandma, "친할머니");
+    const [, inDaughter] = await families.listMembers(
+      grandma,
+      daughter.familyId
+    );
+    expect(inDaughter).toMatchObject({ userId: grandma, description: "" });
   });
 
   it("관리자만 권한을 바꾸고 내보낸다", async () => {

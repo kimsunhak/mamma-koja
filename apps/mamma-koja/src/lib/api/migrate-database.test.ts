@@ -13,6 +13,13 @@ beforeEach(async () => {
   db = await openTestDatabase();
 });
 
+/** 실행 기록을 남기기 전에 만든 데이터베이스와 같은 상태로 되돌린다. */
+async function revertToFirstTables() {
+  await db.query("DROP TABLE baby_photos, album_photos");
+  await db.query("ALTER TABLE members DROP COLUMN description");
+  await db.query("DROP SCHEMA migrations CASCADE");
+}
+
 it("Supabase 의 공개 API 가 읽을 수 있는 테이블을 남기지 않는다", async () => {
   const { rows } = await db.query<{ tablename: string; rowsecurity: boolean }>(
     "SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public'"
@@ -33,8 +40,7 @@ it("실행 기록 없이 쓰던 데이터베이스는 데이터를 남기고 빠
     birthDate: "2026-10-17"
   });
   const before = await babies.list(adminId);
-  await db.query("DROP TABLE baby_photos, album_photos");
-  await db.query("DROP SCHEMA migrations CASCADE");
+  await revertToFirstTables();
 
   await migrateDatabase(db);
   expect(await babies.list(adminId)).toEqual(before);
@@ -56,7 +62,6 @@ it("중간에 실패하면 앞의 변경도 모두 되돌린다", async () => {
   expect(rows).toEqual([{ halfway: null }]);
 
   // 다음 테스트를 위해 원래 테이블로 돌려놓는다.
-  await db.query("DROP TABLE baby_photos, album_photos");
-  await db.query("DROP SCHEMA migrations CASCADE");
+  await revertToFirstTables();
   await migrateDatabase(db);
 });
