@@ -1,0 +1,7 @@
+// 이 파일을 Local.xcconfig 로 복사해서 고친다. Local.xcconfig 는 git 에 올라가지 않는다.
+MAMMA_KOJA_SCHEME = https
+MAMMA_KOJA_HOST = <프로젝트 이름>.vercel.app
+// 다른 사람이 쓰지 않는 이름이어야 한다.
+MAMMA_KOJA_BUNDLE_ID = app.mammakoja.watch.<내 이름>
+// Xcode 의 Settings → Accounts 에서 볼 수 있다.
+DEVELOPMENT_TEAM = <팀 번호>

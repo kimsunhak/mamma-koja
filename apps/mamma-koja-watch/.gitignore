@@ -1,0 +1,9 @@
+# XcodeGen 이 만든다.
+*.xcodeproj/
+App/Info.plist
+
+# 서버 주소와 Apple 팀 번호가 들어 있다.
+Config/Local.xcconfig
+
+.build/
+build/
