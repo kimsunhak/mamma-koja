@@ -31,17 +31,12 @@ export function usePinchZoom() {
       const before = [...fingers.current.values()];
       fingers.current.set(event.pointerId, pointIn(event));
       const after = [...fingers.current.values()];
-      const frameSize = event.currentTarget.clientWidth;
-      setZoom((current) => moveZoom(current, before, after, frameSize));
+      const { clientWidth: width, clientHeight: height } = event.currentTarget;
+      setZoom((current) => moveZoom(current, before, after, { width, height }));
     },
     onPointerUp: lift,
     onPointerCancel: lift
   };
 
-  function reset() {
-    fingers.current.clear();
-    setZoom(NO_ZOOM);
-  }
-
-  return { zoom, handlers, reset };
+  return { zoom, handlers };
 }

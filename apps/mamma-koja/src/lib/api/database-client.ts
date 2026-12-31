@@ -1,5 +1,9 @@
 import "server-only";
 import { attachDatabasePool } from "@vercel/functions/db-connections";
+import {
+  type AlbumPhotoRepository,
+  createAlbumPhotoRepository
+} from "./album-photos";
 import { type BabyRepository, createBabyRepository } from "./babies";
 import {
   type BabyPhotoRepository,
@@ -7,6 +11,7 @@ import {
 } from "./baby-photos";
 import { createFamilyRepository, type FamilyRepository } from "./families";
 import { openDatabase } from "./open-database";
+import { openPhotoStorage } from "./photo-storage";
 import { createRecordRepository, type RecordRepository } from "./records";
 import { createUserRepository, type UserRepository } from "./users";
 
@@ -15,6 +20,7 @@ type Repositories = {
   families: FamilyRepository;
   babies: BabyRepository;
   babyPhotos: BabyPhotoRepository;
+  albumPhotos: AlbumPhotoRepository;
   records: RecordRepository;
 };
 
@@ -32,6 +38,7 @@ function openRepositories(): Repositories {
     families: createFamilyRepository(db),
     babies: createBabyRepository(db),
     babyPhotos: createBabyPhotoRepository(db),
+    albumPhotos: createAlbumPhotoRepository(db, openPhotoStorage()),
     records: createRecordRepository(db)
   };
 }

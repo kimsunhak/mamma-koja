@@ -1,6 +1,8 @@
 const LOCAL_ORIGIN = "http://127.0.0.1:3210";
 /** `pnpm dev` 가 함께 켜는 개발용 데이터베이스 */
 const LOCAL_DATABASE_URL = "postgres://postgres@127.0.0.1:3220/postgres";
+/** `pnpm dev` 가 함께 켜는 개발용 사진 저장소 */
+const LOCAL_STORAGE_URL = "http://127.0.0.1:3230";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -28,6 +30,17 @@ export function databaseUrl(): string {
   // Vercel 에서 주소가 빠졌으면 개발용 데이터베이스로 대신하지 않고 실패한다.
   if (process.env.VERCEL) return required("POSTGRES_URL");
   return process.env.POSTGRES_URL || LOCAL_DATABASE_URL;
+}
+
+/** 열쇠는 모든 사진을 읽고 지울 수 있어서 서버에서만 쓴다. */
+export function photoStorageConfig(): { url: string; secretKey: string } {
+  const isLocal = !process.env.VERCEL && !process.env.SUPABASE_URL;
+  return isLocal
+    ? { url: LOCAL_STORAGE_URL, secretKey: "local" }
+    : {
+        url: required("SUPABASE_URL"),
+        secretKey: required("SUPABASE_SECRET_KEY")
+      };
 }
 
 const SUPABASE_TRANSACTION_PORT = "6543";

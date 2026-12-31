@@ -26,7 +26,7 @@ baby-house/
 │   ├── tsconfig/              # @mamma-koja/tsconfig — 공유 tsconfig
 │   ├── eslint-config/         # @mamma-koja/eslint-config — 공유 ESLint flat config
 │   └── ui/                    # @mamma-koja/ui — 디자인 토큰 + cn() + 원시 컴포넌트
-├── data/                      # 개발용 데이터베이스와 예전 기록 (git 제외)
+├── data/                      # 개발용 데이터베이스와 사진, 예전 기록 (git 제외)
 ├── docs/                      # 상세 문서
 └── plans/                     # 설계 결정 기록 (작성 시점 기록, 현재 정책 아님)
 ```
@@ -45,7 +45,7 @@ packages/tsconfig → packages/eslint-config → packages/ui → apps/*
 
 ## 기술 스택
 
-Node 22.13 이상, pnpm 10.33.0, Turborepo, Next 16.5.3 App Router, React 19.3.1, TypeScript 5.9.3(strict), ESLint 9.39.5(flat config), Tailwind v4(CSS-first `@theme`), Supabase Postgres(`pg`, node-pg-migrate), 카카오 로그인(OpenID Connect), Vitest, Playwright.
+Node 22.13 이상, pnpm 10.33.0, Turborepo, Next 16.5.3 App Router, React 19.3.1, TypeScript 5.9.3(strict), ESLint 9.39.5(flat config), Tailwind v4(CSS-first `@theme`), Supabase Postgres(`pg`, node-pg-migrate), Supabase Storage(`@supabase/storage-js`), 카카오 로그인(OpenID Connect), Vitest, Playwright.
 
 ## 제약
 

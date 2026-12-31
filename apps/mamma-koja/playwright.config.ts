@@ -20,7 +20,11 @@ export default defineConfig({
       command: `pnpm exec tsx scripts/local-database.ts ${databasePort}`,
       port: databasePort
     })),
-    ...SERVERS.map(({ port, url, databaseUrl }) => ({
+    ...SERVERS.map(({ storagePort, storageUrl }) => ({
+      command: `pnpm exec tsx scripts/local-storage.ts ${storagePort}`,
+      url: storageUrl
+    })),
+    ...SERVERS.map(({ port, url, databaseUrl, storageUrl }) => ({
       command: `pnpm exec next start -H 127.0.0.1 -p ${port}`,
       url: `${url}/login`,
       env: {
@@ -28,8 +32,10 @@ export default defineConfig({
         KAKAO_ISSUER: KAKAO_URL,
         KAKAO_REST_API_KEY: KAKAO_CLIENT_ID,
         KAKAO_CLIENT_SECRET: "e2e-secret",
-        // 개발자의 셸에 실제 데이터베이스 주소가 있어도 테스트가 닿지 않게 한다.
+        // 개발자의 셸에 실제 주소가 있어도 테스트가 닿지 않게 한다.
         POSTGRES_URL: databaseUrl,
+        SUPABASE_URL: storageUrl,
+        SUPABASE_SECRET_KEY: "e2e-secret",
         VERCEL: ""
       }
     }))

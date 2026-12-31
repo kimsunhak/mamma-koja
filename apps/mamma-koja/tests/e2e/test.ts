@@ -24,9 +24,16 @@ function serverFor({ parallelIndex }: TestInfo) {
 export type Household = { adminId: number; familyId: string };
 
 /** 매번 빈 데이터베이스로 시작한다. */
-export const test = base.extend<{ db: Pool; household: Household }>({
+export const test = base.extend<{
+  db: Pool;
+  storageUrl: string;
+  household: Household;
+}>({
   baseURL: async ({}, provide, testInfo) => {
     await provide(serverFor(testInfo).url);
+  },
+  storageUrl: async ({}, provide, testInfo) => {
+    await provide(serverFor(testInfo).storageUrl);
   },
   db: async ({}, provide, testInfo) => {
     const db = openDatabase(serverFor(testInfo).databaseUrl);

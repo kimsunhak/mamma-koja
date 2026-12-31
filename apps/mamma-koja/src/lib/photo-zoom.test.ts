@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_SCALE, moveZoom, NO_ZOOM } from "./photo-zoom";
 
-const FRAME = 300;
+const FRAME = { width: 300, height: 200 };
 
 const fingers = (distance: number, x = 0, y = 0) => [
   { x: x - distance / 2, y },
@@ -33,7 +33,7 @@ describe("moveZoom", () => {
     expect(moveZoom(zoomed, from, [{ x: 999, y: -999 }], FRAME)).toEqual({
       scale: 2,
       x: 150,
-      y: -150
+      y: -100
     });
   });
 

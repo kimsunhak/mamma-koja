@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { getRepositories } from "@/lib/api/database-client";
 import { requireViewer } from "@/lib/api/viewer";
@@ -8,7 +9,7 @@ import {
   type BabyProfileInput,
   parseBabyProfileInput
 } from "@/lib/baby-profile-input";
-import { parseBabyPhoto } from "@/lib/baby-photo-input";
+import { parsePhoto } from "@/lib/photo-input";
 import { toDateKey } from "@/lib/time";
 import type { ActionResult } from "../action-result";
 
@@ -75,7 +76,7 @@ export async function saveBabyPhoto(
   raw: Blob
 ): Promise<ActionResult> {
   const viewer = await requireViewer();
-  const parsed = await parseBabyPhoto(raw);
+  const parsed = await parsePhoto(raw);
   if (!parsed.ok) return parsed;
   const { babyPhotos } = getRepositories();
   const saved = await babyPhotos.save(
@@ -97,8 +98,11 @@ export async function removeBabyPhoto(id: number): Promise<ActionResult> {
 
 export async function removeBaby(id: number): Promise<ActionResult> {
   const viewer = await requireViewer();
-  const { babies } = getRepositories();
-  const removed = await babies.remove(viewer.id, idSchema.parse(id));
+  const { babies, albumPhotos } = getRepositories();
+  const babyId = idSchema.parse(id);
+  const removed = await babies.remove(viewer.id, babyId);
+  // 아기는 이미 지워져서, 파일을 지우지 못해도 실패로 알리지 않는다.
+  if (removed) after(() => albumPhotos.removeFilesOfRemovedBaby(babyId));
   refreshAll();
   return removed ? { ok: true } : NOT_REMOVED;
 }

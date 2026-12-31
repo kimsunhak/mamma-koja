@@ -1,7 +1,9 @@
 export const MAX_SCALE = 4;
 
-/** 사진을 담은 정사각형 칸의 가운데가 (0, 0) 이다. */
+/** 사진을 담은 칸의 가운데가 (0, 0) 이다. */
 export type Point = { x: number; y: number };
+
+export type Size = { width: number; height: number };
 
 export type Zoom = Point & { scale: number };
 
@@ -25,7 +27,7 @@ export function moveZoom(
   zoom: Zoom,
   before: Point[],
   after: Point[],
-  frameSize: number
+  frame: Size
 ): Zoom {
   const oldDistance = distanceOf(before);
   const newDistance = distanceOf(after);
@@ -36,10 +38,12 @@ export function moveZoom(
   const from = centerOf(before);
   const to = centerOf(after);
   const growth = scale / zoom.scale;
-  // 이보다 더 옮기면 사진 바깥의 빈 곳이 보인다.
-  const limit = (frameSize * (scale - 1)) / 2;
-  const move = (axis: "x" | "y") =>
+  const move = (axis: "x" | "y", length: number) => {
+    // 이보다 더 옮기면 칸 바깥이 보인다.
+    const limit = (length * (scale - 1)) / 2;
+    const moved = to[axis] - (from[axis] - zoom[axis]) * growth;
     // -0 을 0 으로 바꾼다.
-    clamp(to[axis] - (from[axis] - zoom[axis]) * growth, -limit, limit) + 0;
-  return { scale, x: move("x"), y: move("y") };
+    return clamp(moved, -limit, limit) + 0;
+  };
+  return { scale, x: move("x", frame.width), y: move("y", frame.height) };
 }
