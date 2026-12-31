@@ -15,7 +15,9 @@ beforeEach(async () => {
 
 /** 실행 기록을 남기기 전에 만든 데이터베이스와 같은 상태로 되돌린다. */
 async function revertToFirstTables() {
-  await db.query("DROP TABLE baby_photos, album_photos");
+  await db.query(
+    "DROP TABLE baby_photos, album_photos, watch_pairings, watches, watch_code_failures"
+  );
   await db.query("ALTER TABLE members DROP COLUMN description");
   await db.query(`ALTER TABLE records
     DROP CONSTRAINT records_pumping_check,
@@ -29,7 +31,7 @@ it("Supabase 의 공개 API 가 읽을 수 있는 테이블을 남기지 않는�
   const { rows } = await db.query<{ tablename: string; rowsecurity: boolean }>(
     "SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public'"
   );
-  expect(rows).toHaveLength(9);
+  expect(rows).toHaveLength(12);
   expect(rows.filter((table) => !table.rowsecurity)).toEqual([]);
 });
 

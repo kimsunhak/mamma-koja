@@ -5,11 +5,12 @@ import { InviteLink } from "@/components/family/invite-link";
 import { LogOutButton } from "@/components/family/log-out-button";
 import { Section } from "@/components/section";
 import { BabySettings } from "@/components/settings/baby-settings";
+import { WatchSettings } from "@/components/watch/watch-settings";
 import { getSettingsPageData } from "@/lib/api/settings-page-data";
 
 export default async function SettingsPage() {
   await connection();
-  const { today, viewer, families } = await getSettingsPageData();
+  const { today, viewer, families, watches } = await getSettingsPageData();
   const isInOneFamily = families.length === 1;
 
   return (
@@ -46,6 +47,9 @@ export default async function SettingsPage() {
           />
         </Section>
       )}
+      <Section title="애플워치 연결">
+        <WatchSettings watches={watches} />
+      </Section>
       <Section title="내 계정">
         <div className="mb-3">
           <p className="wrap-anywhere font-bold">{viewer.nickname}</p>

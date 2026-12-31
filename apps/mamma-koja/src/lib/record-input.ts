@@ -37,6 +37,23 @@ export type RecordInput = z.infer<typeof recordInputSchema>;
 export type ParseResult =
   { ok: true; input: RecordInput } | { ok: false; message: string };
 
+const finishInputSchema = z.object({ amountMl: eatenMl.optional() });
+
+export type FinishInput = z.infer<typeof finishInputSchema>;
+
+export type ParseFinishResult =
+  { ok: true; input: FinishInput } | { ok: false; message: string };
+
+export function parseFinishInput(raw: unknown): ParseFinishResult {
+  const parsed = finishInputSchema.safeParse(raw);
+  return parsed.success
+    ? { ok: true, input: parsed.data }
+    : {
+        ok: false,
+        message: parsed.error.issues[0]?.message ?? parsed.error.message
+      };
+}
+
 export function parseRecordInput(raw: unknown, now: number): ParseResult {
   const parsed = recordInputSchema.safeParse(raw);
   if (!parsed.success) {
