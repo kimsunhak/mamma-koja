@@ -1,8 +1,6 @@
 import type { Pool } from "pg";
-import {
-  emptyDatabase,
-  startLocalPostgres
-} from "../../../tests/local-postgres";
+import { emptyDatabase } from "../../../tests/empty-database";
+import { startLocalPostgres } from "../../../tests/local-postgres";
 import { createFamilyRepository } from "./families";
 import { openDatabase } from "./open-database";
 import { createUserRepository } from "./users";

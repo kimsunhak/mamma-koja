@@ -6,6 +6,7 @@
     "dev": "next dev -H 127.0.0.1 -p 3210",
     "dev:database": "tsx scripts/local-database.ts 3220 ../../data/development",
     "build": "next build",
+    "build:vercel": "next build && tsx scripts/migrate-production.ts",
     "start": "next start -H 127.0.0.1 -p 3210",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
@@ -13,7 +14,6 @@
     "test:e2e": "next build && playwright test",
     "clean": "rm -rf .next .turbo",
     "invite:first-family": "tsx --env-file-if-exists=.env.production.local scripts/invite-first-family.ts",
-    "update:schema": "tsx --env-file-if-exists=.env.production.local scripts/update-schema.ts",
     "import:local-records": "tsx --env-file-if-exists=.env.production.local scripts/import-local-records.ts"
   },
   "dependencies": {
@@ -39,6 +39,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
+    "node-pg-migrate": "9.0.1",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.18",
     "typescript": "5.9.3",

@@ -1,11 +1,9 @@
 import { createFamilyRepository } from "@/lib/api/families";
 import { openDatabase } from "@/lib/api/open-database";
-import { createSchema } from "@/lib/api/schema";
 import { appOrigin } from "@/lib/server-config";
 
 async function main() {
   const db = openDatabase();
-  await createSchema(db);
   const { rows } = await db.query("SELECT 1 FROM users WHERE is_app_admin");
   if (rows.length > 0) {
     console.error(

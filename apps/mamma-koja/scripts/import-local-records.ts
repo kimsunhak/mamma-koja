@@ -4,7 +4,6 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { importLocalRecords } from "@/lib/api/import-local-records";
 import { openDatabase } from "@/lib/api/open-database";
-import { createSchema } from "@/lib/api/schema";
 
 const DEFAULT_SOURCE = "../../data/mamma-koja.db";
 
@@ -16,7 +15,6 @@ async function main() {
     copyFileSync(path.resolve(process.argv[2] ?? DEFAULT_SOURCE), copy);
     const source = new DatabaseSync(copy);
     const target = openDatabase();
-    await createSchema(target);
     const result = await importLocalRecords(source, target);
     if (result.ok) {
       console.log(
