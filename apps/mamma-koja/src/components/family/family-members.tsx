@@ -22,6 +22,7 @@ export function FamilyMembers({
   members: Member[];
   viewerId: number;
 }) {
+  const [removedCount, setRemovedCount] = useState(0);
   const isAdmin = family.role === "admin";
   return (
     <div className="space-y-4">
@@ -36,11 +37,14 @@ export function FamilyMembers({
             member={member}
             isViewer={member.userId === viewerId}
             canManage={isAdmin && member.userId !== viewerId}
+            onRemoved={() => setRemovedCount((count) => count + 1)}
           />
         ))}
       </ul>
       {isAdmin && (
         <InviteLink
+          // 내보내면 초대 링크도 없어지므로 화면에 남은 링크를 치운다.
+          key={removedCount}
           label="가족 초대 링크 만들기"
           description="7일 동안 여러 명이 쓸 수 있어요. 새로 만들면 이전 링크는 쓸 수 없어요."
           create={() => createMemberInvite(family.id)}
@@ -54,16 +58,24 @@ function MemberRow({
   familyId,
   member,
   isViewer,
-  canManage
+  canManage,
+  onRemoved
 }: {
   familyId: string;
   member: Member;
   isViewer: boolean;
   canManage: boolean;
+  onRemoved: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const { pending, error, run } = useServerAction();
   const nextRole = member.role === "admin" ? "member" : "admin";
+
+  async function remove() {
+    const result = await removeMember(familyId, member.userId);
+    if (result.ok) onRemoved();
+    return result;
+  }
 
   return (
     <li className="space-y-3 p-4">
@@ -101,9 +113,9 @@ function MemberRow({
       {confirming && (
         <ConfirmDialog
           title={`${member.nickname} 님을 내보낼까요?`}
-          description="더는 이 가족의 기록을 볼 수 없어요. 남긴 기록은 그대로 있어요."
+          description="더는 이 가족의 기록을 볼 수 없어요. 남긴 기록은 그대로 있어요. 보내 둔 가족 초대 링크는 쓸 수 없게 돼요."
           confirmLabel="내보내기"
-          onConfirm={() => removeMember(familyId, member.userId)}
+          onConfirm={remove}
           onClose={() => setConfirming(false)}
         />
       )}

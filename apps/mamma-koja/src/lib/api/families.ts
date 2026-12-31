@@ -39,7 +39,7 @@ export type FamilyRepository = {
     userId: number,
     role: Role
   ): Promise<boolean>;
-  /** 권한이 없거나 마지막 관리자라 내보내지 않았으면 false */
+  /** 초대 링크도 없앤다. 권한이 없거나 마지막 관리자라 내보내지 않았으면 false */
   removeMember(
     actorId: number,
     familyId: string,
@@ -190,7 +190,12 @@ export function createFamilyRepository(db: Pool): FamilyRepository {
              AND ${hasOtherAdmin("$1", "$2")}`,
           [familyId, userId, actorId]
         );
-        return rowCount === 1;
+        if (rowCount !== 1) return false;
+        // 남겨 두면 내보낸 사람이 전에 받은 링크로 다시 들어온다.
+        await transaction.query("DELETE FROM invites WHERE family_id = $1", [
+          familyId
+        ]);
+        return true;
       });
     }
   };
