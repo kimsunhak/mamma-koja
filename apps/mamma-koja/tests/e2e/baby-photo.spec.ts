@@ -21,6 +21,26 @@ async function widePhoto(page: Page) {
   };
 }
 
+/** 어두운 곳에서 찍은 것처럼 노이즈가 심해서 JPEG 로도 잘 줄지 않는 사진 */
+async function noisyPhoto(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1440;
+    const context = canvas.getContext("2d")!;
+    const pixels = context.createImageData(1440, 1440);
+    for (let i = 0; i < pixels.data.length; i++) {
+      pixels.data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas.toDataURL("image/png").split(",")[1]!;
+  });
+  return {
+    name: "noisy.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(base64, "base64")
+  };
+}
+
 /** 두 손가락 사이를 40px 에서 120px 로 벌린다. */
 async function pinchOut(page: Page, target: Locator) {
   const box = (await target.boundingBox())!;
@@ -158,6 +178,17 @@ test("사진을 누르면 크게 보이고, 두 손가락으로 확대하고 닫
   await open.click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+test("노이즈가 심해 용량이 큰 사진도 올릴 수 있다", async ({
+  page,
+  db,
+  household
+}) => {
+  await addBabies(db, household, ["콩이"]);
+  await page.goto("/settings");
+  await page.getByLabel("사진 올리기").setInputFiles(await noisyPhoto(page));
+  await expect(page.getByRole("img", { name: "콩이 사진" })).toBeVisible();
 });
 
 test("사진이 아닌 파일은 저장하지 않고 안내한다", async ({
