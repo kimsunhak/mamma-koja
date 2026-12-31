@@ -6,7 +6,9 @@
 
 | 하려는 일                                                  | 문서                                                                               |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| 인터넷에 올리거나 가족을 초대하고 싶어요                   | [README.md](./README.md)                                                           |
+| 앱이 무엇인지 소개하는 글을 보고 싶어요                    | [README.md](./README.md)                                                           |
+| 인터넷에 올리거나 가족을 초대하고 싶어요                   | [docs/guides/deployment.md](./docs/guides/deployment.md)                           |
+| 개발 명령이 하는 일을 알고 싶어요                          | [docs/guides/development.md](./docs/guides/development.md)                         |
 | 모노레포 구조, 앱 내부 폴더의 역할을 알고 싶어요           | [docs/architecture/overview.md](./docs/architecture/overview.md)                   |
 | 의존 방향 규칙, `packages/ui` 공유 범위 경계를 알고 싶어요 | [docs/architecture/dependency-layers.md](./docs/architecture/dependency-layers.md) |
 | 코드 스타일, Prettier/ESLint 규칙을 확인하고 싶어요        | [docs/conventions/code-style.md](./docs/conventions/code-style.md)                 |
@@ -39,7 +41,7 @@ packages/tsconfig → packages/eslint-config → packages/ui → apps/*
 
 ## 자주 쓰는 명령
 
-`pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm format:check`를 루트에서 실행해요. 각 명령이 하는 일은 [README.md](./README.md)의 "개발" 절에 있어요.
+`pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e`, `pnpm format:check`를 루트에서 실행해요. 각 명령이 하는 일은 [docs/guides/development.md](./docs/guides/development.md)에 있어요.
 
 ## 기술 스택
 
