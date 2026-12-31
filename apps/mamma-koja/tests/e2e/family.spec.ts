@@ -155,6 +155,54 @@ test("관리자가 권한을 바꾸고 구성원을 내보낸다", async ({
   await grandmaContext.close();
 });
 
+test("자기 설명은 직접 쓰고, 관리자는 모두의 설명을 고친다", async ({
+  page,
+  db,
+  household,
+  browser,
+  baseURL
+}) => {
+  const families = createFamilyRepository(db);
+  const token = await families.issueMemberInvite(
+    household.adminId,
+    household.familyId,
+    Date.now()
+  );
+  const grandmaContext = await browser.newContext({ baseURL });
+  const grandmaId = await signInAs(db, grandmaContext, baseURL!, "들꽃");
+  await families.join(grandmaId, token!, Date.now());
+  const grandma = await grandmaContext.newPage();
+  await grandma.goto("/settings");
+  const rowOf = (target: Page, nickname: string) =>
+    memberList(target).getByRole("listitem").filter({ hasText: nickname });
+
+  await expect(
+    rowOf(grandma, "엄마").getByRole("button", { name: "설명 쓰기" })
+  ).toBeHidden();
+  const mine = rowOf(grandma, "들꽃");
+  await mine.getByRole("button", { name: "설명 쓰기" }).click();
+  await expect(mine.getByLabel("들꽃 님은 누구인가요?")).toBeFocused();
+  await mine.getByLabel("들꽃 님은 누구인가요?").fill("외할머니");
+  await mine.getByRole("button", { name: "저장" }).click();
+  await expect(mine).toContainText("외할머니 · 구성원");
+  await expect(mine.getByRole("textbox")).toBeHidden();
+  await grandmaContext.close();
+
+  await page.goto("/settings");
+  const row = rowOf(page, "들꽃");
+  await expect(row).toContainText("외할머니 · 구성원");
+  await row.getByRole("button", { name: "설명 고치기" }).click();
+  await row.getByRole("textbox").fill("모르는 사람");
+  await row.getByRole("button", { name: "취소" }).click();
+  await expect(row).toContainText("외할머니 · 구성원");
+  await row.getByRole("button", { name: "설명 고치기" }).click();
+  await expect(row.getByRole("textbox")).toHaveValue("외할머니");
+  await row.getByRole("textbox").fill("");
+  await row.getByRole("button", { name: "저장" }).click();
+  await expect(row.getByRole("button", { name: "설명 쓰기" })).toBeVisible();
+  await expect(row).not.toContainText("외할머니");
+});
+
 test("여러 가족에 들어간 사람은 가족별로 묶인 아기를 고른다", async ({
   page,
   db,

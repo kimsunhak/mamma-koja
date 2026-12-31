@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getRepositories } from "@/lib/api/database-client";
 import { requireViewer, signOut } from "@/lib/api/viewer";
-import { parseFamilyName } from "@/lib/family-input";
+import { parseFamilyName, parseMemberDescription } from "@/lib/family-input";
 import { appOrigin } from "@/lib/server-config";
 import type { ActionFailure, ActionResult } from "../action-result";
 
@@ -24,6 +24,12 @@ const NOT_CHANGED: ActionFailure = {
   ok: false,
   message:
     "바꾸지 못했어요. 관리자만 바꿀 수 있고, 가족에는 관리자가 한 명 이상 있어야 해요."
+};
+
+const NOT_DESCRIBED: ActionFailure = {
+  ok: false,
+  message:
+    "저장하지 못했어요. 자기 설명이 아니면 관리자만 고칠 수 있어요. 화면을 새로고침해 주세요."
 };
 
 const tokenSchema = z.string().min(1);
@@ -108,6 +114,25 @@ export async function changeRole(
   );
   refreshAll();
   return changed ? { ok: true } : NOT_CHANGED;
+}
+
+export async function describeMember(
+  familyId: string,
+  userId: number,
+  rawDescription: string
+): Promise<ActionResult> {
+  const viewer = await requireViewer();
+  const parsed = parseMemberDescription(rawDescription);
+  if (!parsed.ok) return parsed;
+  const { families } = getRepositories();
+  const described = await families.setDescription(
+    viewer.id,
+    familyIdSchema.parse(familyId),
+    userIdSchema.parse(userId),
+    parsed.description
+  );
+  refreshAll();
+  return described ? { ok: true } : NOT_DESCRIBED;
 }
 
 export async function removeMember(

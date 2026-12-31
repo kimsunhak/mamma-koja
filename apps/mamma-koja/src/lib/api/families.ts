@@ -39,6 +39,13 @@ export type FamilyRepository = {
     userId: number,
     role: Role
   ): Promise<boolean>;
+  /** 본인이나 관리자가 아니면 false */
+  setDescription(
+    actorId: number,
+    familyId: string,
+    userId: number,
+    description: string
+  ): Promise<boolean>;
   /** 초대 링크도 없앤다. 권한이 없거나 마지막 관리자라 내보내지 않았으면 false */
   removeMember(
     actorId: number,
@@ -159,7 +166,7 @@ export function createFamilyRepository(db: Pool): FamilyRepository {
     },
     async listMembers(userId, familyId) {
       const { rows } = await db.query<Member>(
-        `SELECT u.id AS "userId", u.nickname, m.role
+        `SELECT u.id AS "userId", u.nickname, m.role, m.description
          FROM members m JOIN users u ON u.id = m.user_id
          WHERE m.family_id = $1 AND EXISTS (
            SELECT 1 FROM members WHERE family_id = $1 AND user_id = $2
@@ -180,6 +187,15 @@ export function createFamilyRepository(db: Pool): FamilyRepository {
         );
         return rowCount === 1;
       });
+    },
+    async setDescription(actorId, familyId, userId, description) {
+      const { rowCount } = await db.query(
+        `UPDATE members SET description = $4
+         WHERE family_id = $1 AND user_id = $2
+           AND (user_id = $3 OR ${isAdmin("$1", "$3")})`,
+        [familyId, userId, actorId, description]
+      );
+      return rowCount === 1;
     },
     removeMember(actorId, familyId, userId) {
       return inTransaction(db, async (transaction) => {

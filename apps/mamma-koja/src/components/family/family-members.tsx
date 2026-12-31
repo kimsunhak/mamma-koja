@@ -7,6 +7,7 @@ import { ErrorMessage } from "../error-message";
 import { useServerAction } from "../use-server-action";
 import { changeRole, createMemberInvite, removeMember } from "./family-actions";
 import { InviteLink } from "./invite-link";
+import { MemberDescriptionForm } from "./member-description-form";
 
 const ROLE_LABEL = { admin: "관리자", member: "구성원" } as const;
 
@@ -36,6 +37,7 @@ export function FamilyMembers({
             familyId={family.id}
             member={member}
             isViewer={member.userId === viewerId}
+            canDescribe={isAdmin || member.userId === viewerId}
             canManage={isAdmin && member.userId !== viewerId}
             onRemoved={() => setRemovedCount((count) => count + 1)}
           />
@@ -58,16 +60,19 @@ function MemberRow({
   familyId,
   member,
   isViewer,
+  canDescribe,
   canManage,
   onRemoved
 }: {
   familyId: string;
   member: Member;
   isViewer: boolean;
+  canDescribe: boolean;
   canManage: boolean;
   onRemoved: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [describing, setDescribing] = useState(false);
   const { pending, error, run } = useServerAction();
   const nextRole = member.role === "admin" ? "member" : "admin";
 
@@ -85,7 +90,10 @@ function MemberRow({
             {member.nickname}
             {isViewer && " (나)"}
           </p>
-          <p className="mt-1 text-muted text-sm">{ROLE_LABEL[member.role]}</p>
+          <p className="mt-1 wrap-anywhere text-muted text-sm">
+            {member.description && `${member.description} · `}
+            {ROLE_LABEL[member.role]}
+          </p>
         </div>
         {canManage && (
           <div className="flex gap-2">
@@ -109,6 +117,22 @@ function MemberRow({
           </div>
         )}
       </div>
+      {canDescribe && !describing && (
+        <button
+          type="button"
+          className={`${smallButton} bg-accent-tint text-accent`}
+          onClick={() => setDescribing(true)}
+        >
+          {member.description ? "설명 고치기" : "설명 쓰기"}
+        </button>
+      )}
+      {describing && (
+        <MemberDescriptionForm
+          familyId={familyId}
+          member={member}
+          onClose={() => setDescribing(false)}
+        />
+      )}
       <ErrorMessage>{error}</ErrorMessage>
       {confirming && (
         <ConfirmDialog
