@@ -10,3 +10,5 @@ plans/
 data/
 test-results/
 playwright-report/
+apps/mamma-koja-watch/build/
+apps/mamma-koja-watch/Core/.build/

@@ -73,6 +73,22 @@ struct HTTPWatchServerTests {
     #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer 열쇠")
   }
 
+  @Test("하루 기록을 읽는다")
+  func readsDay() async throws {
+    answer(
+      200,
+      """
+      {"date":"2026-12-30","previousDate":"2026-12-29","nextDate":"2026-12-31",
+      "records":[{"id":4,"kind":"pumping","startedAt":1798600000000,"amountMl":150}]}
+      """)
+    let day = try await server.day(token: "열쇠", babyId: 1, date: "2026-12-30")
+    #expect(day.records.map(\.title) == ["유축 150ml"])
+    #expect(day.nextDate == "2026-12-31")
+    #expect(
+      StubProtocol.lastRequest?.url?.absoluteString
+        == "https://example.com/api/watch/records?babyId=1&date=2026-12-30")
+  }
+
   @Test("새 기록은 서버가 요구하는 칸을 모두 보낸다")
   func sendsRecords() async throws {
     answer(201, #"{"id":1}"#)
@@ -87,6 +103,7 @@ struct HTTPWatchServerTests {
         .expressed(amountMl: 80),
         ["kind": "expressed", "startedAt": 5, "endedAt": NSNull(), "amountMl": 80]
       ),
+      (.pumping(amountMl: 150), ["kind": "pumping", "startedAt": 5, "amountMl": 150]),
       (.diaper(.poop), ["kind": "diaper", "startedAt": 5, "contents": "poop"]),
     ]
     for (new, record) in expected {

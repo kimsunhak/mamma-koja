@@ -20,6 +20,16 @@ public enum KoreanTime {
       ? clock : "\(parts.month!)월 \(parts.day!)일 \(clock)"
   }
 
+  /// `YYYY-MM-DD` 가 시작하는 때
+  public static func startOfDay(_ dateKey: String) -> Date? {
+    try? Date("\(dateKey)T00:00:00+09:00", strategy: .iso8601)
+  }
+
+  public static func monthAndDay(_ date: Date) -> String {
+    let parts = calendar.dateComponents([.month, .day], from: date)
+    return "\(parts.month!)월 \(parts.day!)일"
+  }
+
   public static func elapsed(since date: Date, now: Date) -> String {
     let totalMinutes = max(0, Int(now.timeIntervalSince(date) / 60))
     let (hours, minutes) = totalMinutes.quotientAndRemainder(dividingBy: 60)

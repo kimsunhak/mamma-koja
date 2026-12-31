@@ -1,4 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
+import { shiftDateKey, toDateKey } from "../../src/lib/time";
 import { addBabies, expect, test } from "./test";
 
 test.beforeEach(async ({ db, household }) => {
@@ -78,6 +79,25 @@ test("워치를 연결해 기록하고, 연결을 끊으면 막는다", async ({
     "분유수유 90ml"
   );
 
+  const today = toDateKey(Date.now());
+  const day = (query: string) =>
+    watch.get(`/api/watch/records?babyId=${babies[0].id as number}${query}`, {
+      headers
+    });
+  const { records, ...dates } = await (await day("")).json();
+  expect(dates).toEqual({
+    date: today,
+    previousDate: shiftDateKey(today, -1),
+    nextDate: null
+  });
+  expect(records.map((record: { id: number }) => record.id)).toEqual([id]);
+  const yesterday = await day(`&date=${shiftDateKey(today, -1)}`);
+  expect(await yesterday.json()).toMatchObject({
+    nextDate: today,
+    records: []
+  });
+  expect((await day("&date=2026-02-30")).status()).toBe(400);
+
   const other = await watch.get(
     `/api/watch/status?babyId=${babies[1].id as number}`,
     { headers }
@@ -95,6 +115,7 @@ test("워치를 연결해 기록하고, 연결을 끊으면 막는다", async ({
   expect(
     (await watch.post("/api/watch/records", { headers, data })).status()
   ).toBe(401);
+  expect((await day("")).status()).toBe(401);
   await watch.dispose();
 });
 
