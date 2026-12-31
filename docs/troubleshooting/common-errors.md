@@ -14,7 +14,7 @@ Vercel 프로젝트의 환경 변수가 비어 있거나, 값을 넣은 뒤 다�
 
 ## `relation "..." does not exist`
 
-데이터베이스에 테이블이 없어요. README의 "첫 가족 만들기" 명령을 실행했는지, 그때 쓴 `POSTGRES_URL`이 Vercel의 값과 같은지 확인해요.
+데이터베이스에 테이블이 없어요. [배포와 운영](../guides/deployment.md)의 "첫 가족 만들기" 명령을 실행했는지, 그때 쓴 `POSTGRES_URL`이 Vercel의 값과 같은지 확인해요.
 
 ## 카카오 로그인 화면에서 `KOE006`이 나올 때
 
