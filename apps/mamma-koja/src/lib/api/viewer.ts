@@ -12,7 +12,7 @@ const COOKIE_NAME = "session";
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   if (!token) return null;
-  const { users } = await getRepositories();
+  const { users } = getRepositories();
   return users.findBySession(token, Date.now());
 });
 
@@ -22,7 +22,7 @@ export async function requireViewer(): Promise<Viewer> {
 }
 
 export async function signIn(userId: number): Promise<void> {
-  const { users } = await getRepositories();
+  const { users } = getRepositories();
   const token = await users.startSession(userId, Date.now());
   (await cookies()).set(COOKIE_NAME, token, {
     httpOnly: true,
@@ -35,6 +35,6 @@ export async function signIn(userId: number): Promise<void> {
 export async function signOut(): Promise<void> {
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
-  if (token) await (await getRepositories()).users.endSession(token);
+  if (token) await getRepositories().users.endSession(token);
   store.delete(COOKIE_NAME);
 }

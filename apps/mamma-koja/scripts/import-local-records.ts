@@ -1,9 +1,10 @@
 import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createClient } from "@libsql/client";
+import { DatabaseSync } from "node:sqlite";
 import { importLocalRecords } from "@/lib/api/import-local-records";
 import { openDatabase } from "@/lib/api/open-database";
+import { createSchema } from "@/lib/api/schema";
 
 const DEFAULT_SOURCE = "../../data/mamma-koja.db";
 
@@ -13,8 +14,9 @@ async function main() {
   try {
     const copy = path.join(workDir, "source.db");
     copyFileSync(path.resolve(process.argv[2] ?? DEFAULT_SOURCE), copy);
-    const source = createClient({ url: `file:${copy}` });
-    const target = await openDatabase();
+    const source = new DatabaseSync(copy);
+    const target = openDatabase();
+    await createSchema(target);
     const result = await importLocalRecords(source, target);
     if (result.ok) {
       console.log(
@@ -25,7 +27,7 @@ async function main() {
       process.exitCode = 1;
     }
     source.close();
-    target.close();
+    await target.end();
   } finally {
     rmSync(workDir, { recursive: true });
   }

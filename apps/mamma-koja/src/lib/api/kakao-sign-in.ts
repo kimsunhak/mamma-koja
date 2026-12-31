@@ -16,7 +16,7 @@ export async function signInWithKakao(
     code,
     nonce
   });
-  const { users, families } = await getRepositories();
+  const { users, families } = getRepositories();
   const canEnter =
     (await users.isKnown(profile.kakaoId)) ||
     (invite !== null &&

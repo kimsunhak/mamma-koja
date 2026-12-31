@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { Client } from "@libsql/client";
+import type { Pool, PoolClient } from "pg";
 import { DAY_MS } from "@/lib/time";
 import type { Family, Invite, Member, Role } from "./family-types";
+import { inTransaction } from "./open-database";
 import { createToken, hashToken } from "./token";
 
 const INVITE_MS = 7 * DAY_MS;
@@ -46,183 +47,151 @@ export type FamilyRepository = {
   ): Promise<boolean>;
 };
 
-const IS_ADMIN = `EXISTS (
+/** 한 가족의 구성원을 바꾸는 일은 한 번에 하나씩 한다. 동시에 바꾸면 관리자가 모두 사라질 수 있다. */
+async function lockFamily(transaction: PoolClient, familyId: string) {
+  await transaction.query("SELECT 1 FROM families WHERE id = $1 FOR UPDATE", [
+    familyId
+  ]);
+}
+
+const isAdmin = (familyId: string, userId: string) => `EXISTS (
   SELECT 1 FROM members
-  WHERE family_id = :familyId AND user_id = :actorId AND role = 'admin'
+  WHERE family_id = ${familyId} AND user_id = ${userId} AND role = 'admin'
 )`;
 
-const LEAVES_AN_ADMIN = `EXISTS (
+const hasOtherAdmin = (familyId: string, userId: string) => `EXISTS (
   SELECT 1 FROM members
-  WHERE family_id = :familyId AND user_id <> :userId AND role = 'admin'
+  WHERE family_id = ${familyId} AND user_id <> ${userId} AND role = 'admin'
 )`;
 
-const FAMILY_WAS_CREATED =
-  "EXISTS (SELECT 1 FROM families WHERE id = :familyId)";
-
-export function createFamilyRepository(db: Client): FamilyRepository {
+export function createFamilyRepository(db: Pool): FamilyRepository {
   async function issueUnconditionally(now: number): Promise<string> {
     const token = createToken();
-    await db.execute({
-      sql: "INSERT INTO invites (token_hash, expires_at) VALUES (?, ?)",
-      args: [hashToken(token), now + INVITE_MS]
-    });
+    await db.query(
+      "INSERT INTO invites (token_hash, expires_at) VALUES ($1, $2)",
+      [hashToken(token), now + INVITE_MS]
+    );
     return token;
   }
 
   return {
     async list(userId) {
-      const { rows } = await db.execute({
-        sql: `SELECT f.id, f.name, m.role
-              FROM members m JOIN families f ON f.id = m.family_id
-              WHERE m.user_id = ? ORDER BY m.rowid`,
-        args: [userId]
-      });
-      return rows.map((row) => ({
-        id: String(row.id),
-        name: String(row.name),
-        role: row.role as Role
-      }));
-    },
-    async create(userId, token, name, now) {
-      const familyId = randomUUID();
-      const tokenHash = hashToken(token);
-      const [created] = await db.batch(
-        [
-          {
-            sql: `INSERT INTO families (id, name, created_at)
-                  SELECT :familyId, :name, :now WHERE EXISTS (
-                    SELECT 1 FROM invites
-                    WHERE token_hash = :tokenHash AND family_id IS NULL
-                      AND expires_at > :now
-                  )`,
-            args: { familyId, name, now, tokenHash }
-          },
-          {
-            sql: `INSERT INTO members (family_id, user_id, role)
-                  SELECT :familyId, :userId, 'admin' WHERE ${FAMILY_WAS_CREATED}`,
-            args: { familyId, userId }
-          },
-          {
-            sql: `UPDATE users SET is_app_admin = 1
-                  WHERE id = :userId AND ${FAMILY_WAS_CREATED}
-                    AND NOT EXISTS (SELECT 1 FROM users WHERE is_app_admin = 1)`,
-            args: { familyId, userId }
-          },
-          {
-            sql: `DELETE FROM invites
-                  WHERE token_hash = :tokenHash AND ${FAMILY_WAS_CREATED}`,
-            args: { familyId, tokenHash }
-          }
-        ],
-        "write"
+      const { rows } = await db.query<Family>(
+        `SELECT f.id, f.name, m.role
+         FROM members m JOIN families f ON f.id = m.family_id
+         WHERE m.user_id = $1 ORDER BY m.id`,
+        [userId]
       );
-      return created?.rowsAffected === 1 ? familyId : null;
+      return rows;
+    },
+    create(userId, token, name, now) {
+      return inTransaction(db, async (transaction) => {
+        const used = await transaction.query(
+          `DELETE FROM invites
+           WHERE token_hash = $1 AND family_id IS NULL AND expires_at > $2`,
+          [hashToken(token), now]
+        );
+        if (used.rowCount === 0) return null;
+
+        const familyId = randomUUID();
+        await transaction.query(
+          "INSERT INTO families (id, name, created_at) VALUES ($1, $2, $3)",
+          [familyId, name, now]
+        );
+        await transaction.query(
+          "INSERT INTO members (family_id, user_id, role) VALUES ($1, $2, 'admin')",
+          [familyId, userId]
+        );
+        await transaction.query(
+          `UPDATE users SET is_app_admin = TRUE
+           WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM users WHERE is_app_admin)`,
+          [userId]
+        );
+        return familyId;
+      });
     },
     async join(userId, token, now) {
-      const args = { userId, now, tokenHash: hashToken(token) };
-      const [, joined] = await db.batch(
-        [
-          {
-            sql: `INSERT INTO members (family_id, user_id, role)
-                  SELECT family_id, :userId, 'member' FROM invites
-                  WHERE token_hash = :tokenHash AND family_id IS NOT NULL
-                    AND expires_at > :now
-                  ON CONFLICT DO NOTHING`,
-            args
-          },
-          {
-            sql: `SELECT 1 FROM invites i
-                  JOIN members m ON m.family_id = i.family_id
-                  WHERE i.token_hash = :tokenHash AND i.expires_at > :now
-                    AND m.user_id = :userId`,
-            args
-          }
-        ],
-        "write"
+      // 이미 구성원이면 권한을 그대로 두면서, 링크를 쓸 수 있었는지는 알 수 있게 한다.
+      const { rowCount } = await db.query(
+        `INSERT INTO members (family_id, user_id, role)
+         SELECT family_id, $1, 'member' FROM invites
+         WHERE token_hash = $2 AND family_id IS NOT NULL AND expires_at > $3
+         ON CONFLICT (family_id, user_id) DO UPDATE SET role = members.role`,
+        [userId, hashToken(token), now]
       );
-      return joined?.rows.length === 1;
+      return rowCount === 1;
     },
     async findInvite(token, now) {
-      const { rows } = await db.execute({
-        sql: `SELECT i.family_id, f.name
-              FROM invites i LEFT JOIN families f ON f.id = i.family_id
-              WHERE i.token_hash = ? AND i.expires_at > ?`,
-        args: [hashToken(token), now]
-      });
+      const { rows } = await db.query<{
+        familyId: string | null;
+        familyName: string;
+      }>(
+        `SELECT i.family_id AS "familyId", f.name AS "familyName"
+         FROM invites i LEFT JOIN families f ON f.id = i.family_id
+         WHERE i.token_hash = $1 AND i.expires_at > $2`,
+        [hashToken(token), now]
+      );
       const row = rows[0];
       if (!row) return null;
-      if (row.family_id === null) return { kind: "family" };
-      return {
-        kind: "member",
-        familyId: String(row.family_id),
-        familyName: String(row.name)
-      };
+      const { familyId, familyName } = row;
+      if (familyId === null) return { kind: "family" };
+      return { kind: "member", familyId, familyName };
     },
     issueFirstFamilyInvite: issueUnconditionally,
     async issueFamilyInvite(actorId, now) {
-      const { rows } = await db.execute({
-        sql: "SELECT 1 FROM users WHERE id = ? AND is_app_admin = 1",
-        args: [actorId]
-      });
+      const { rows } = await db.query(
+        "SELECT 1 FROM users WHERE id = $1 AND is_app_admin",
+        [actorId]
+      );
       return rows.length === 1 ? issueUnconditionally(now) : null;
     },
     async issueMemberInvite(actorId, familyId, now) {
       const token = createToken();
-      const [, issued] = await db.batch(
-        [
-          {
-            sql: `DELETE FROM invites WHERE family_id = :familyId AND ${IS_ADMIN}`,
-            args: { familyId, actorId }
-          },
-          {
-            sql: `INSERT INTO invites (token_hash, family_id, expires_at)
-                  SELECT :tokenHash, :familyId, :expiresAt WHERE ${IS_ADMIN}`,
-            args: {
-              tokenHash: hashToken(token),
-              familyId,
-              actorId,
-              expiresAt: now + INVITE_MS
-            }
-          }
-        ],
-        "write"
+      const { rowCount } = await db.query(
+        `INSERT INTO invites (token_hash, family_id, expires_at)
+         SELECT $1, family_id, $2 FROM members
+         WHERE family_id = $3 AND user_id = $4 AND role = 'admin'
+         ON CONFLICT (family_id) DO UPDATE
+         SET token_hash = excluded.token_hash, expires_at = excluded.expires_at`,
+        [hashToken(token), now + INVITE_MS, familyId, actorId]
       );
-      return issued?.rowsAffected === 1 ? token : null;
+      return rowCount === 1 ? token : null;
     },
     async listMembers(userId, familyId) {
-      const { rows } = await db.execute({
-        sql: `SELECT u.id, u.nickname, m.role
-              FROM members m JOIN users u ON u.id = m.user_id
-              WHERE m.family_id = :familyId AND EXISTS (
-                SELECT 1 FROM members
-                WHERE family_id = :familyId AND user_id = :userId
-              )
-              ORDER BY m.rowid`,
-        args: { familyId, userId }
-      });
-      return rows.map((row) => ({
-        userId: Number(row.id),
-        nickname: String(row.nickname),
-        role: row.role as Role
-      }));
+      const { rows } = await db.query<Member>(
+        `SELECT u.id AS "userId", u.nickname, m.role
+         FROM members m JOIN users u ON u.id = m.user_id
+         WHERE m.family_id = $1 AND EXISTS (
+           SELECT 1 FROM members WHERE family_id = $1 AND user_id = $2
+         )
+         ORDER BY m.id`,
+        [familyId, userId]
+      );
+      return rows;
     },
-    async setRole(actorId, familyId, userId, role) {
-      const { rowsAffected } = await db.execute({
-        sql: `UPDATE members SET role = :role
-              WHERE family_id = :familyId AND user_id = :userId
-                AND ${IS_ADMIN} AND (:role = 'admin' OR ${LEAVES_AN_ADMIN})`,
-        args: { actorId, familyId, userId, role }
+    setRole(actorId, familyId, userId, role) {
+      return inTransaction(db, async (transaction) => {
+        await lockFamily(transaction, familyId);
+        const { rowCount } = await transaction.query(
+          `UPDATE members SET role = $4
+           WHERE family_id = $1 AND user_id = $2 AND ${isAdmin("$1", "$3")}
+             AND ($4 = 'admin' OR ${hasOtherAdmin("$1", "$2")})`,
+          [familyId, userId, actorId, role]
+        );
+        return rowCount === 1;
       });
-      return rowsAffected === 1;
     },
-    async removeMember(actorId, familyId, userId) {
-      const { rowsAffected } = await db.execute({
-        sql: `DELETE FROM members
-              WHERE family_id = :familyId AND user_id = :userId
-                AND ${IS_ADMIN} AND ${LEAVES_AN_ADMIN}`,
-        args: { actorId, familyId, userId }
+    removeMember(actorId, familyId, userId) {
+      return inTransaction(db, async (transaction) => {
+        await lockFamily(transaction, familyId);
+        const { rowCount } = await transaction.query(
+          `DELETE FROM members
+           WHERE family_id = $1 AND user_id = $2 AND ${isAdmin("$1", "$3")}
+             AND ${hasOtherAdmin("$1", "$2")}`,
+          [familyId, userId, actorId]
+        );
+        return rowCount === 1;
       });
-      return rowsAffected === 1;
     }
   };
 }

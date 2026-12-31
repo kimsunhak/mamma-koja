@@ -1,8 +1,7 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "globalPassThroughEnv": [
-    "MAMMA_KOJA_DATA_DIR",
-    "TURSO_*",
+    "POSTGRES_URL",
     "KAKAO_*",
     "APP_ORIGIN",
     "VERCEL",
@@ -14,6 +13,11 @@
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "dev": {
+      "cache": false,
+      "persistent": true,
+      "with": ["dev:database"]
+    },
+    "dev:database": {
       "cache": false,
       "persistent": true
     },

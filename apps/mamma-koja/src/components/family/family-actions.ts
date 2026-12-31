@@ -43,7 +43,7 @@ function inviteLink(token: string | null): InviteLinkResult {
 
 export async function joinFamily(token: string): Promise<ActionResult> {
   const viewer = await requireViewer();
-  const { families } = await getRepositories();
+  const { families } = getRepositories();
   const joined = await families.join(
     viewer.id,
     tokenSchema.parse(token),
@@ -61,7 +61,7 @@ export async function createFamily(
   const viewer = await requireViewer();
   const parsed = parseFamilyName(rawName);
   if (!parsed.ok) return parsed;
-  const { families } = await getRepositories();
+  const { families } = getRepositories();
   const familyId = await families.create(
     viewer.id,
     tokenSchema.parse(token),
@@ -77,7 +77,7 @@ export async function createMemberInvite(
   familyId: string
 ): Promise<InviteLinkResult> {
   const viewer = await requireViewer();
-  const { families } = await getRepositories();
+  const { families } = getRepositories();
   return inviteLink(
     await families.issueMemberInvite(
       viewer.id,
@@ -89,7 +89,7 @@ export async function createMemberInvite(
 
 export async function createFamilyInvite(): Promise<InviteLinkResult> {
   const viewer = await requireViewer();
-  const { families } = await getRepositories();
+  const { families } = getRepositories();
   return inviteLink(await families.issueFamilyInvite(viewer.id, Date.now()));
 }
 
@@ -99,7 +99,7 @@ export async function changeRole(
   role: "admin" | "member"
 ): Promise<ActionResult> {
   const viewer = await requireViewer();
-  const { families } = await getRepositories();
+  const { families } = getRepositories();
   const changed = await families.setRole(
     viewer.id,
     familyIdSchema.parse(familyId),
@@ -115,7 +115,7 @@ export async function removeMember(
   userId: number
 ): Promise<ActionResult> {
   const viewer = await requireViewer();
-  const { families } = await getRepositories();
+  const { families } = getRepositories();
   const removed = await families.removeMember(
     viewer.id,
     familyIdSchema.parse(familyId),

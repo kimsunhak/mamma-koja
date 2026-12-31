@@ -1,5 +1,6 @@
-import type { Client } from "@libsql/client";
+import type { Pool } from "pg";
 import type { Baby, BabyProfile } from "./baby-types";
+import { inTransaction } from "./open-database";
 
 /** 모든 함수는 보는 사람이 속한 가족의 아기만 다룬다. */
 export type BabyRepository = {
@@ -13,68 +14,60 @@ export type BabyRepository = {
   remove(userId: number, id: number): Promise<boolean>;
 };
 
-export function createBabyRepository(db: Client): BabyRepository {
+export function createBabyRepository(db: Pool): BabyRepository {
   return {
     async list(userId) {
-      const { rows } = await db.execute({
-        sql: `SELECT b.id, b.family_id, b.name, b.birth_date
-              FROM babies b JOIN members m ON m.family_id = b.family_id
-              WHERE m.user_id = ? ORDER BY m.rowid, b.id`,
-        args: [userId]
-      });
-      return rows.map((row) => ({
-        id: Number(row.id),
-        familyId: String(row.family_id),
-        name: String(row.name),
-        birthDate: String(row.birth_date)
-      }));
+      const { rows } = await db.query<Baby>(
+        `SELECT b.id, b.family_id AS "familyId", b.name, b.birth_date AS "birthDate"
+         FROM babies b JOIN members m ON m.family_id = b.family_id
+         WHERE m.user_id = $1 ORDER BY m.id, b.id`,
+        [userId]
+      );
+      return rows;
     },
     async add(userId, familyId, { name, birthDate }) {
-      const { rowsAffected } = await db.execute({
-        sql: `INSERT INTO babies (family_id, name, birth_date)
-              SELECT family_id, :name, :birthDate FROM members
-              WHERE family_id = :familyId AND user_id = :userId`,
-        args: { userId, familyId, name, birthDate }
-      });
-      return rowsAffected === 1;
+      const { rowCount } = await db.query(
+        `INSERT INTO babies (family_id, name, birth_date)
+         SELECT family_id, $1, $2 FROM members
+         WHERE family_id = $3 AND user_id = $4`,
+        [name, birthDate, familyId, userId]
+      );
+      return rowCount === 1;
     },
     async update(userId, id, { name, birthDate }) {
-      const { rowsAffected } = await db.execute({
-        sql: `UPDATE babies SET name = :name, birth_date = :birthDate
-              WHERE id = :id AND family_id IN (
-                SELECT family_id FROM members WHERE user_id = :userId
-              )`,
-        args: { userId, id, name, birthDate }
-      });
-      return rowsAffected === 1;
-    },
-    async remove(userId, id) {
-      const [removed] = await db.batch(
-        [
-          {
-            sql: `DELETE FROM babies
-                  WHERE id = :id
-                    AND family_id IN (
-                      SELECT family_id FROM members
-                      WHERE user_id = :userId AND role = 'admin'
-                    )
-                    AND EXISTS (
-                      SELECT 1 FROM babies sibling
-                      WHERE sibling.family_id = babies.family_id
-                        AND sibling.id <> babies.id
-                    )`,
-            args: { userId, id }
-          },
-          // 데이터베이스가 외래 키를 검사하지 않는 설정이어도 기록이 남지 않게 한다.
-          {
-            sql: `DELETE FROM records WHERE baby_id = :id
-                    AND NOT EXISTS (SELECT 1 FROM babies WHERE id = :id)`,
-            args: { id }
-          }
-        ],
-        "write"
+      const { rowCount } = await db.query(
+        `UPDATE babies SET name = $1, birth_date = $2
+         WHERE id = $3 AND family_id IN (
+           SELECT family_id FROM members WHERE user_id = $4
+         )`,
+        [name, birthDate, id, userId]
       );
-      return removed?.rowsAffected === 1;
+      return rowCount === 1;
+    },
+    remove(userId, id) {
+      return inTransaction(db, async (transaction) => {
+        // 두 아기를 동시에 지우면 마지막 아기까지 지울 수 있어 가족별로 하나씩 한다.
+        await transaction.query(
+          `SELECT 1 FROM families
+           WHERE id = (SELECT family_id FROM babies WHERE id = $1) FOR UPDATE`,
+          [id]
+        );
+        const { rowCount } = await transaction.query(
+          `DELETE FROM babies
+           WHERE id = $1
+             AND family_id IN (
+               SELECT family_id FROM members
+               WHERE user_id = $2 AND role = 'admin'
+             )
+             AND EXISTS (
+               SELECT 1 FROM babies sibling
+               WHERE sibling.family_id = babies.family_id
+                 AND sibling.id <> babies.id
+             )`,
+          [id, userId]
+        );
+        return rowCount === 1;
+      });
     }
   };
 }

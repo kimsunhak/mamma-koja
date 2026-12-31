@@ -18,7 +18,7 @@ export async function getDayPageData(dateKey: string): Promise<DayPageData> {
   const babySelection = await getBabySelection(viewer.id);
   const now = Date.now();
   const { selected } = babySelection;
-  const repositories = await getRepositories();
+  const repositories = getRepositories();
   const records = selected
     ? await repositories.records.listByDay(viewer.id, selected.id, dateKey)
     : [];

@@ -1,4 +1,4 @@
-import type { Client } from "@libsql/client";
+import type { Pool } from "pg";
 import { DAY_MS } from "@/lib/time";
 import { createToken, hashToken } from "./token";
 import type { UserProfile, Viewer } from "./user-types";
@@ -15,63 +15,48 @@ export type UserRepository = {
   endSession(token: string): Promise<void>;
 };
 
-export function createUserRepository(db: Client): UserRepository {
+export function createUserRepository(db: Pool): UserRepository {
   return {
     async isKnown(kakaoId) {
-      const { rows } = await db.execute({
-        sql: "SELECT 1 FROM users WHERE kakao_id = ?",
-        args: [kakaoId]
-      });
+      const { rows } = await db.query(
+        "SELECT 1 FROM users WHERE kakao_id = $1",
+        [kakaoId]
+      );
       return rows.length > 0;
     },
     async save({ kakaoId, nickname, email }) {
-      const { rows } = await db.execute({
-        sql: `INSERT INTO users (kakao_id, nickname, email) VALUES (?, ?, ?)
-              ON CONFLICT (kakao_id) DO UPDATE
-              SET nickname = excluded.nickname, email = excluded.email
-              RETURNING id`,
-        args: [kakaoId, nickname, email]
-      });
-      return Number(rows[0]!.id);
+      const { rows } = await db.query<{ id: number }>(
+        `INSERT INTO users (kakao_id, nickname, email) VALUES ($1, $2, $3)
+         ON CONFLICT (kakao_id) DO UPDATE
+         SET nickname = excluded.nickname, email = excluded.email
+         RETURNING id`,
+        [kakaoId, nickname, email]
+      );
+      return rows[0]!.id;
     },
     async startSession(userId, now) {
       const token = createToken();
-      await db.batch(
-        [
-          {
-            sql: "DELETE FROM sessions WHERE expires_at <= ?",
-            args: [now]
-          },
-          {
-            sql: "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
-            args: [hashToken(token), userId, now + SESSION_MS]
-          }
-        ],
-        "write"
+      await db.query("DELETE FROM sessions WHERE expires_at <= $1", [now]);
+      await db.query(
+        `INSERT INTO sessions (token_hash, user_id, expires_at)
+         VALUES ($1, $2, $3)`,
+        [hashToken(token), userId, now + SESSION_MS]
       );
       return token;
     },
     async findBySession(token, now) {
-      const { rows } = await db.execute({
-        sql: `SELECT u.id, u.nickname, u.email, u.is_app_admin
-              FROM sessions s JOIN users u ON u.id = s.user_id
-              WHERE s.token_hash = ? AND s.expires_at > ?`,
-        args: [hashToken(token), now]
-      });
-      const row = rows[0];
-      if (!row) return null;
-      return {
-        id: Number(row.id),
-        nickname: String(row.nickname),
-        email: String(row.email),
-        isAppAdmin: row.is_app_admin === 1
-      };
+      const { rows } = await db.query<Viewer>(
+        `SELECT u.id, u.nickname, u.email, u.is_app_admin AS "isAppAdmin"
+         FROM sessions s JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = $1 AND s.expires_at > $2`,
+        [hashToken(token), now]
+      );
+      return rows[0] ?? null;
     },
     async endSession(token) {
-      await db.execute({
-        sql: "DELETE FROM sessions WHERE token_hash = ?",
-        args: [hashToken(token)]
-      });
+      await db.query("DELETE FROM sessions WHERE token_hash = $1", [
+        hashToken(token)
+      ]);
     }
   };
 }

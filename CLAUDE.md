@@ -43,11 +43,11 @@ packages/tsconfig → packages/eslint-config → packages/ui → apps/*
 
 ## 기술 스택
 
-Node 22 이상, pnpm 10.33.0, Turborepo, Next 16.5.3 App Router, React 19.3.1, TypeScript 5.9.3(strict), ESLint 9.39.5(flat config), Tailwind v4(CSS-first `@theme`), Turso(`@libsql/client`), 카카오 로그인(OpenID Connect), Vitest, Playwright.
+Node 22.13 이상, pnpm 10.33.0, Turborepo, Next 16.5.3 App Router, React 19.3.1, TypeScript 5.9.3(strict), ESLint 9.39.5(flat config), Tailwind v4(CSS-first `@theme`), Supabase Postgres(`pg`), 카카오 로그인(OpenID Connect), Vitest, Playwright.
 
 ## 제약
 
-- **`data/mamma-koja.db`는 실제 기록이에요**: 지우거나 옮기지 않아요. 개발할 때는 `data/development.db`를 써요.
+- **`data/mamma-koja.db`는 실제 기록이에요**: 지우거나 옮기지 않아요. 개발할 때는 `data/development/`를 써요.
 - **다른 가족의 기록을 볼 수 없어야 해요**: 아기·기록·가족을 읽거나 바꾸는 저장소 함수는 로그인한 사람의 번호를 받아 SQL에서 가족을 확인해요. 화면이 보낸 번호만 믿으면 다른 가족의 기록이 새어 나가요.
 - **저장소가 공개되어 있어요**: 키와 토큰, 기록 파일을 커밋하지 않아요. 값은 Vercel 환경 변수와 `.env*.local`에만 둬요.
 - **시간은 한국 시간이에요**: 날짜와 시각 계산은 `apps/mamma-koja/src/lib/time.ts`를 써요.

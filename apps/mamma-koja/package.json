@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3210",
+    "dev:database": "tsx scripts/local-database.ts 3220 ../../data/development",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3210",
     "lint": "eslint .",
@@ -15,21 +16,25 @@
     "import:local-records": "tsx --env-file-if-exists=.env.production.local scripts/import-local-records.ts"
   },
   "dependencies": {
-    "@libsql/client": "0.18.0",
     "@mamma-koja/ui": "workspace:*",
+    "@vercel/functions": "4.0.10",
     "jose": "6.3.1",
     "next": "16.5.3",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-socket": "0.3.5",
     "@mamma-koja/eslint-config": "workspace:*",
     "@mamma-koja/tsconfig": "workspace:*",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "25.9.13",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",

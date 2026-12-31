@@ -18,7 +18,7 @@ export type SettingsPageData = {
 
 export async function getSettingsPageData(): Promise<SettingsPageData> {
   const viewer = await requireViewer();
-  const repositories = await getRepositories();
+  const repositories = getRepositories();
   const [families, babies, recordCounts] = await Promise.all([
     repositories.families.list(viewer.id),
     repositories.babies.list(viewer.id),

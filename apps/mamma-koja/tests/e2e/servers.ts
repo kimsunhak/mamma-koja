@@ -1,7 +1,5 @@
-import { tmpdir } from "node:os";
-import path from "node:path";
-
 const FIRST_PORT = 3211;
+const FIRST_DATABASE_PORT = 3221;
 
 export const KAKAO_PORT = 3219;
 export const KAKAO_URL = `http://127.0.0.1:${KAKAO_PORT}`;
@@ -14,5 +12,6 @@ export const KAKAO_USER_WITHOUT_EMAIL = "이메일 없는 사람";
 export const SERVERS = [0, 1, 2].map((index) => ({
   port: FIRST_PORT + index,
   url: `http://127.0.0.1:${FIRST_PORT + index}`,
-  dataDir: path.join(tmpdir(), `mamma-koja-e2e-${index}`)
+  databasePort: FIRST_DATABASE_PORT + index,
+  databaseUrl: `postgres://postgres@127.0.0.1:${FIRST_DATABASE_PORT + index}/postgres`
 }));

@@ -1,8 +1,6 @@
-import path from "node:path";
-
 const LOCAL_ORIGIN = "http://127.0.0.1:3210";
-/** 앱 폴더에서 실행하므로 저장소 루트의 `data` 를 가리킨다. */
-const LOCAL_DATA_DIR = "../../data";
+/** `pnpm dev` 가 함께 켜는 개발용 데이터베이스 */
+const LOCAL_DATABASE_URL = "postgres://postgres@127.0.0.1:3220/postgres";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -26,17 +24,8 @@ export function kakaoConfig() {
   };
 }
 
-export function databaseConfig(): { url: string; authToken?: string } {
-  // Vercel 의 파일은 서버가 멈추면 사라지므로 파일로 대신하지 않는다.
-  if (process.env.VERCEL || process.env.TURSO_DATABASE_URL) {
-    return {
-      url: required("TURSO_DATABASE_URL"),
-      authToken: required("TURSO_AUTH_TOKEN")
-    };
-  }
-  const dataDir = path.resolve(
-    /* turbopackIgnore: true */ process.env.MAMMA_KOJA_DATA_DIR ??
-      LOCAL_DATA_DIR
-  );
-  return { url: `file:${path.join(dataDir, "development.db")}` };
+export function databaseUrl(): string {
+  // Vercel 에서 주소가 빠졌으면 개발용 데이터베이스로 대신하지 않고 실패한다.
+  if (process.env.VERCEL) return required("POSTGRES_URL");
+  return process.env.POSTGRES_URL || LOCAL_DATABASE_URL;
 }

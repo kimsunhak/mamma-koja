@@ -12,7 +12,7 @@ export type InvitePageData = {
 export async function getInvitePageData(
   token: string
 ): Promise<InvitePageData> {
-  const { families } = await getRepositories();
+  const { families } = getRepositories();
   const [invite, viewer] = await Promise.all([
     families.findInvite(token, Date.now()),
     getViewer()

@@ -1,4 +1,4 @@
-import type { Client } from "@libsql/client";
+import type { Pool } from "pg";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DAY_MS } from "@/lib/time";
 import { NOW, openTestDatabase } from "./test-database";
@@ -6,7 +6,7 @@ import { createUserRepository, type UserRepository } from "./users";
 
 const MOM = { kakaoId: "1001", nickname: "엄마", email: "mom@example.com" };
 
-let db: Client;
+let db: Pool;
 let users: UserRepository;
 
 beforeEach(async () => {
@@ -46,7 +46,7 @@ describe("사용자와 로그인", () => {
 
   it("토큰 원문을 데이터베이스에 남기지 않는다", async () => {
     const token = await users.startSession(await users.save(MOM), NOW);
-    const { rows } = await db.execute("SELECT * FROM sessions");
+    const { rows } = await db.query("SELECT * FROM sessions");
     expect(rows).toHaveLength(1);
     expect(JSON.stringify(rows)).not.toContain(token);
   });

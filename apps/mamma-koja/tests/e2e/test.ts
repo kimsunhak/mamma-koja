@@ -1,16 +1,15 @@
 /* eslint-disable no-empty-pattern -- Playwright 는 첫 인자로 구조 분해 패턴만 받는다. */
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-import { type Client, createClient } from "@libsql/client";
 import {
   type BrowserContext,
   test as base,
   type TestInfo
 } from "@playwright/test";
+import type { Pool } from "pg";
 import { createBabyRepository } from "../../src/lib/api/babies";
 import { createFamilyRepository } from "../../src/lib/api/families";
-import { createSchema } from "../../src/lib/api/schema";
+import { openDatabase } from "../../src/lib/api/open-database";
 import { createUserRepository } from "../../src/lib/api/users";
+import { emptyDatabase } from "../local-postgres";
 import { SERVERS } from "./servers";
 
 export { expect } from "@playwright/test";
@@ -25,25 +24,15 @@ function serverFor({ parallelIndex }: TestInfo) {
 export type Household = { adminId: number; familyId: string };
 
 /** 매번 빈 데이터베이스로 시작한다. */
-export const test = base.extend<{ db: Client; household: Household }>({
+export const test = base.extend<{ db: Pool; household: Household }>({
   baseURL: async ({}, provide, testInfo) => {
     await provide(serverFor(testInfo).url);
   },
   db: async ({}, provide, testInfo) => {
-    const { dataDir } = serverFor(testInfo);
-    mkdirSync(dataDir, { recursive: true });
-    const db = createClient({
-      url: `file:${path.join(dataDir, "development.db")}`
-    });
-    await db.batch(
-      ["records", "babies", "invites", "members", "families"]
-        .concat("sessions", "users")
-        .map((table) => `DROP TABLE IF EXISTS ${table}`),
-      "write"
-    );
-    await createSchema(db);
+    const db = openDatabase(serverFor(testInfo).databaseUrl);
+    await emptyDatabase(db);
     await provide(db);
-    db.close();
+    await db.end();
   },
   household: async ({ db, context, baseURL }, provide) => {
     const families = createFamilyRepository(db);
@@ -61,7 +50,7 @@ export const test = base.extend<{ db: Client; household: Household }>({
 
 /** 로그인 화면을 거치지 않고 로그인한 상태로 만든다. */
 export async function signInAs(
-  db: Client,
+  db: Pool,
   context: BrowserContext,
   baseURL: string,
   nickname: string
@@ -89,7 +78,7 @@ export async function useKakaoAs(
 }
 
 export async function addBabies(
-  db: Client,
+  db: Pool,
   { adminId, familyId }: Household,
   names: string[]
 ): Promise<void> {

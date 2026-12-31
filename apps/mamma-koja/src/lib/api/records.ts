@@ -1,4 +1,4 @@
-import type { Client, Row as DatabaseRow } from "@libsql/client";
+import type { Pool } from "pg";
 import type { RecordInput } from "@/lib/record-input";
 import { dayRange } from "@/lib/time";
 import type { BabyRecord, LatestRecords, RecordKind } from "./record-types";
@@ -12,8 +12,6 @@ type Row = {
   amount_ml: number | null;
   contents: "pee" | "poop" | "both" | null;
 };
-
-type Columns = Omit<Row, "id">;
 
 /** 모든 함수는 `userId` 가 속한 가족의 기록만 다룬다. */
 export type RecordRepository = {
@@ -40,20 +38,23 @@ export type RecordRepository = {
   countByBaby(userId: number): Promise<Map<number, number>>;
 };
 
+/** `$1` 은 보는 사람이다. */
 const FAMILY_BABIES = `(
   SELECT b.id FROM babies b JOIN members m ON m.family_id = b.family_id
-  WHERE m.user_id = :userId
+  WHERE m.user_id = $1
 )`;
 
-function toColumns(input: RecordInput): Columns {
-  return {
-    kind: input.kind,
-    started_at: input.startedAt,
-    ended_at: input.kind === "diaper" ? null : input.endedAt,
-    milk: input.kind === "bottle" ? input.milk : null,
-    amount_ml: input.kind === "bottle" ? input.amountMl : null,
-    contents: input.kind === "diaper" ? input.contents : null
-  };
+/** `kind, started_at, ended_at, milk, amount_ml, contents` 순서 */
+function toColumns(input: RecordInput) {
+  const bottle = input.kind === "bottle" ? input : null;
+  return [
+    input.kind,
+    input.startedAt,
+    input.kind === "diaper" ? null : input.endedAt,
+    bottle?.milk ?? null,
+    bottle?.amountMl ?? null,
+    input.kind === "diaper" ? input.contents : null
+  ];
 }
 
 function required<T>(value: T | null, column: string, id: number): T {
@@ -61,8 +62,7 @@ function required<T>(value: T | null, column: string, id: number): T {
   return value;
 }
 
-function toRecord(databaseRow: DatabaseRow): BabyRecord {
-  const row = databaseRow as unknown as Row;
+function toRecord(row: Row): BabyRecord {
   const { id, started_at: startedAt, ended_at: endedAt } = row;
   switch (row.kind) {
     case "breast":
@@ -87,101 +87,103 @@ function toRecord(databaseRow: DatabaseRow): BabyRecord {
   }
 }
 
-export function createRecordRepository(db: Client): RecordRepository {
-  const latestOf = (kinds: string) => `
+export function createRecordRepository(db: Pool): RecordRepository {
+  const latestOf = (kinds: string) => `(
     SELECT * FROM records
-    WHERE baby_id = :babyId AND baby_id IN ${FAMILY_BABIES} AND kind IN (${kinds})
-    ORDER BY started_at DESC, id DESC LIMIT 1`;
+    WHERE baby_id = $2 AND baby_id IN ${FAMILY_BABIES} AND kind IN (${kinds})
+    ORDER BY started_at DESC, id DESC LIMIT 1
+  )`;
 
   return {
     async create(userId, babyId, input) {
-      const { rows } = await db.execute({
-        sql: `INSERT INTO records
-                (baby_id, kind, started_at, ended_at, milk, amount_ml, contents)
-              SELECT :babyId, :kind, :started_at, :ended_at, :milk, :amount_ml, :contents
-              WHERE :babyId IN ${FAMILY_BABIES}
-              RETURNING id`,
-        args: { ...toColumns(input), userId, babyId }
-      });
-      return rows[0] ? Number(rows[0].id) : null;
+      const { rows } = await db.query<{ id: number }>(
+        `INSERT INTO records
+           (baby_id, kind, started_at, ended_at, milk, amount_ml, contents)
+         SELECT id, $3, $4, $5, $6, $7, $8 FROM babies
+         WHERE id = $2 AND id IN ${FAMILY_BABIES}
+         RETURNING id`,
+        [userId, babyId, ...toColumns(input)]
+      );
+      return rows[0]?.id ?? null;
     },
     async update(userId, id, input) {
-      const { rowsAffected } = await db.execute({
-        sql: `UPDATE records
-              SET kind = :kind, started_at = :started_at, ended_at = :ended_at,
-                  milk = :milk, amount_ml = :amount_ml, contents = :contents
-              WHERE id = :id AND baby_id IN ${FAMILY_BABIES}`,
-        args: { ...toColumns(input), userId, id }
-      });
-      return rowsAffected === 1;
+      const { rowCount } = await db.query(
+        `UPDATE records
+         SET kind = $3, started_at = $4, ended_at = $5,
+             milk = $6, amount_ml = $7, contents = $8
+         WHERE id = $2 AND baby_id IN ${FAMILY_BABIES}`,
+        [userId, id, ...toColumns(input)]
+      );
+      return rowCount === 1;
     },
     async finish(userId, id, endedAt) {
-      const { rowsAffected } = await db.execute({
-        sql: `UPDATE records SET ended_at = max(:endedAt, started_at)
-              WHERE id = :id AND kind <> 'diaper' AND ended_at IS NULL
-                AND baby_id IN ${FAMILY_BABIES}`,
-        args: { userId, id, endedAt }
-      });
-      return rowsAffected === 1;
+      const { rowCount } = await db.query(
+        `UPDATE records SET ended_at = greatest($3, started_at)
+         WHERE id = $2 AND kind <> 'diaper' AND ended_at IS NULL
+           AND baby_id IN ${FAMILY_BABIES}`,
+        [userId, id, endedAt]
+      );
+      return rowCount === 1;
     },
     async remove(userId, id) {
-      await db.execute({
-        sql: `DELETE FROM records WHERE id = :id AND baby_id IN ${FAMILY_BABIES}`,
-        args: { userId, id }
-      });
+      await db.query(
+        `DELETE FROM records WHERE id = $2 AND baby_id IN ${FAMILY_BABIES}`,
+        [userId, id]
+      );
     },
     async listByDay(userId, babyId, dateKey) {
-      const { rows } = await db.execute({
-        sql: `SELECT * FROM records
-              WHERE baby_id = :babyId AND baby_id IN ${FAMILY_BABIES}
-                AND started_at < :end
-                AND (
-                  started_at >= :start
-                  OR (kind = 'sleep' AND (ended_at IS NULL OR ended_at > :start))
-                )
-              ORDER BY started_at DESC, id DESC`,
-        args: { userId, babyId, ...dayRange(dateKey) }
-      });
+      const { start, end } = dayRange(dateKey);
+      const { rows } = await db.query<Row>(
+        `SELECT * FROM records
+         WHERE baby_id = $2 AND baby_id IN ${FAMILY_BABIES}
+           AND started_at < $4
+           AND (
+             started_at >= $3
+             OR (kind = 'sleep' AND (ended_at IS NULL OR ended_at > $3))
+           )
+         ORDER BY started_at DESC, id DESC`,
+        [userId, babyId, start, end]
+      );
       return rows.map(toRecord);
     },
     async listOngoing(userId, babyId) {
-      const { rows } = await db.execute({
-        sql: `SELECT * FROM records
-              WHERE baby_id = :babyId AND baby_id IN ${FAMILY_BABIES}
-                AND kind <> 'diaper' AND ended_at IS NULL
-              ORDER BY started_at DESC, id DESC`,
-        args: { userId, babyId }
-      });
+      const { rows } = await db.query<Row>(
+        `SELECT * FROM records
+         WHERE baby_id = $2 AND baby_id IN ${FAMILY_BABIES}
+           AND kind <> 'diaper' AND ended_at IS NULL
+         ORDER BY started_at DESC, id DESC`,
+        [userId, babyId]
+      );
       return rows.map(toRecord);
     },
     async latest(userId, babyId) {
-      const args = { userId, babyId };
-      const results = await db.batch(
+      const { rows } = await db.query<Row>(
         [
-          { sql: latestOf("'breast', 'bottle'"), args },
-          { sql: latestOf("'sleep'"), args },
-          { sql: latestOf("'diaper'"), args }
-        ],
-        "read"
+          latestOf("'breast', 'bottle'"),
+          latestOf("'sleep'"),
+          latestOf("'diaper'")
+        ].join(" UNION ALL "),
+        [userId, babyId]
       );
-      const [feeding, sleep, diaper] = results.map(({ rows }) =>
-        rows[0] ? toRecord(rows[0]) : null
-      );
-      return {
-        feeding: feeding ?? null,
-        sleep: sleep ?? null,
-        diaper: diaper ?? null
+      const latest: LatestRecords = {
+        feeding: null,
+        sleep: null,
+        diaper: null
       };
+      for (const record of rows.map(toRecord)) {
+        const { kind } = record;
+        latest[kind === "sleep" || kind === "diaper" ? kind : "feeding"] =
+          record;
+      }
+      return latest;
     },
     async countByBaby(userId) {
-      const { rows } = await db.execute({
-        sql: `SELECT baby_id, count(*) AS total FROM records
-              WHERE baby_id IN ${FAMILY_BABIES} GROUP BY baby_id`,
-        args: { userId }
-      });
-      return new Map(
-        rows.map((row) => [Number(row.baby_id), Number(row.total)])
+      const { rows } = await db.query<{ baby_id: number; total: number }>(
+        `SELECT baby_id, count(*) AS total FROM records
+         WHERE baby_id IN ${FAMILY_BABIES} GROUP BY baby_id`,
+        [userId]
       );
+      return new Map(rows.map((row) => [row.baby_id, row.total]));
     }
   };
 }

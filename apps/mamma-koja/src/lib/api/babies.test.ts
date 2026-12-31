@@ -1,4 +1,4 @@
-import type { Client } from "@libsql/client";
+import type { Pool } from "pg";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type BabyRepository, createBabyRepository } from "./babies";
 import { createRecordRepository } from "./records";
@@ -8,7 +8,7 @@ const KONG = { name: "콩이", birthDate: "2026-10-17" };
 const PAT = { name: "팥이", birthDate: "2026-10-18" };
 const DIAPER = { kind: "diaper", startedAt: NOW, contents: "pee" } as const;
 
-let db: Client;
+let db: Pool;
 let babies: BabyRepository;
 let family: { adminId: number; familyId: string };
 let grandma: number;
@@ -53,8 +53,7 @@ describe("아기 저장소", () => {
     expect((await babies.list(grandma))[0]).toMatchObject(changed);
   });
 
-  it("외래 키를 검사하지 않아도 아기를 지우면 그 아기의 기록만 함께 지운다", async () => {
-    await db.execute("PRAGMA foreign_keys = OFF");
+  it("아기를 지우면 그 아기의 기록만 함께 지운다", async () => {
     const { kong, pat } = await addBabies();
     const records = createRecordRepository(db);
     await records.create(grandma, kong.id, DIAPER);
@@ -62,7 +61,7 @@ describe("아기 저장소", () => {
 
     expect(await babies.remove(family.adminId, pat.id)).toBe(true);
     expect(await babies.list(grandma)).toEqual([kong]);
-    const { rows } = await db.execute("SELECT baby_id FROM records");
+    const { rows } = await db.query("SELECT baby_id FROM records");
     expect(rows.map((row) => row.baby_id)).toEqual([kong.id]);
   });
 

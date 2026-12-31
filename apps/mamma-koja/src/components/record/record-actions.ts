@@ -32,7 +32,7 @@ export async function createRecord(
   const viewer = await requireViewer();
   const parsed = parseRecordInput(raw, Date.now());
   if (!parsed.ok) return parsed;
-  const { records } = await getRepositories();
+  const { records } = getRepositories();
   const id = await records.create(
     viewer.id,
     idSchema.parse(babyId),
@@ -49,7 +49,7 @@ export async function updateRecord(
   const viewer = await requireViewer();
   const parsed = parseRecordInput(raw, Date.now());
   if (!parsed.ok) return parsed;
-  const { records } = await getRepositories();
+  const { records } = getRepositories();
   const updated = await records.update(
     viewer.id,
     idSchema.parse(id),
@@ -61,7 +61,7 @@ export async function updateRecord(
 
 export async function finishRecord(id: number): Promise<ActionResult> {
   const viewer = await requireViewer();
-  const { records } = await getRepositories();
+  const { records } = getRepositories();
   const finished = await records.finish(
     viewer.id,
     idSchema.parse(id),
@@ -73,7 +73,7 @@ export async function finishRecord(id: number): Promise<ActionResult> {
 
 export async function deleteRecord(id: number): Promise<ActionResult> {
   const viewer = await requireViewer();
-  const { records } = await getRepositories();
+  const { records } = getRepositories();
   await records.remove(viewer.id, idSchema.parse(id));
   refreshAll();
   return { ok: true };

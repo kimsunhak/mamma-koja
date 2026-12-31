@@ -42,7 +42,7 @@ export async function addBaby(
   const viewer = await requireViewer();
   const parsed = parseBabyProfileInput(raw, toDateKey(Date.now()));
   if (!parsed.ok) return parsed;
-  const { babies } = await getRepositories();
+  const { babies } = getRepositories();
   const added = await babies.add(
     viewer.id,
     familyIdSchema.parse(familyId),
@@ -59,7 +59,7 @@ export async function updateBaby(
   const viewer = await requireViewer();
   const parsed = parseBabyProfileInput(raw, toDateKey(Date.now()));
   if (!parsed.ok) return parsed;
-  const { babies } = await getRepositories();
+  const { babies } = getRepositories();
   const updated = await babies.update(
     viewer.id,
     idSchema.parse(id),
@@ -71,7 +71,7 @@ export async function updateBaby(
 
 export async function removeBaby(id: number): Promise<ActionResult> {
   const viewer = await requireViewer();
-  const { babies } = await getRepositories();
+  const { babies } = getRepositories();
   const removed = await babies.remove(viewer.id, idSchema.parse(id));
   refreshAll();
   return removed ? { ok: true } : NOT_REMOVED;

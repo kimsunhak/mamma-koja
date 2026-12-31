@@ -2,21 +2,21 @@
 
 가족이 함께 쓰는 아기 기록 앱이에요. 모유수유, 분유·유축, 수면, 기저귀를 기록하고 날짜별 합계를 봐요. 아기를 여러 명 추가하면 홈과 "날짜별"에서 아기를 골라 따로 기록해요.
 
-카카오로 로그인하고, 초대받은 가족만 기록을 봐요. 앱은 Vercel 에서 실행하고 기록은 Turso(인터넷에서 쓰는 SQLite 데이터베이스)에 저장해요.
+카카오로 로그인하고, 초대받은 가족만 기록을 봐요. 앱은 Vercel 에서 실행하고 기록은 Supabase(Postgres)에 저장해요.
 
 ## 인터넷에 올리기
 
 카카오와 Vercel 계정이 필요해요. 아래의 `<주소>` 는 Vercel 이 정해 주는 `https://<프로젝트 이름>.vercel.app` 이에요.
 
 1. **Vercel 프로젝트**: 이 GitHub 저장소를 가져오고 Root Directory 를 `apps/mamma-koja` 로 정해요. 환경 변수가 아직 없어서 첫 배포에서는 로그인할 수 없어요.
-2. **데이터베이스**: Vercel 의 [Turso Cloud](https://vercel.com/marketplace/tursocloud) 에서 무료 데이터베이스를 만들고 이 프로젝트의 Production 에 연결해요. 지역을 고를 수 있으면 도쿄를 골라요. 환경 변수 이름 앞에 붙이는 prefix 는 비워 둬요. 앱은 `TURSO_DATABASE_URL` 과 `TURSO_AUTH_TOKEN` 이라는 이름만 읽어요.
+2. **데이터베이스**: Vercel 의 [Supabase](https://vercel.com/marketplace/supabase) 에서 무료 데이터베이스를 서울(`ap-northeast-2`)에 만들고 이 프로젝트의 Production 에 연결해요. 지역은 나중에 바꿀 수 없어요. 환경 변수 이름 앞에 붙이는 prefix 를 묻는 칸이 있으면 비워 둬요. 앱은 `POSTGRES_URL` 이라는 이름만 읽어요.
 3. **카카오 디벨로퍼스**: 앱을 만들고 아래처럼 설정해요. 메뉴 위치는 [카카오 로그인 설정 문서](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite)에서 확인해요.
    - [비즈 앱](https://developers.kakao.com/docs/latest/ko/app-setting/app)으로 전환해요. 이메일을 받으려면 필요해요. 사업자등록번호가 없으면 개인 개발자 비즈 앱으로 전환해요.
    - 카카오 로그인과 OpenID Connect 를 켜요.
    - 동의항목에서 닉네임과 카카오계정 이메일을 필수 동의로 설정해요.
    - REST API 키의 리다이렉트 URI 에 `<주소>/api/auth/kakao/callback` 을 넣어요.
    - REST API 키와 클라이언트 시크릿을 Vercel 프로젝트의 Production 환경 변수 `KAKAO_REST_API_KEY` 와 `KAKAO_CLIENT_SECRET` 에 넣고 다시 배포해요.
-4. **첫 가족 만들기**: 이 저장소에서 `apps/mamma-koja/.env.production.local` 파일을 만들고 Vercel 에 있는 `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` 값과 `APP_ORIGIN=<주소>` 를 적어요. 이 파일은 git 에 올라가지 않아요. 아래 명령이 보여주는 링크를 열고 로그인하면 첫 가족을 만들고 앱 관리자가 돼요.
+4. **첫 가족 만들기**: 이 저장소에서 `apps/mamma-koja/.env.production.local` 파일을 만들고 Vercel 환경 변수에 있는 값을 `POSTGRES_URL="<값>"` 으로, 앱 주소를 `APP_ORIGIN=<주소>` 로 적어요. 이 파일은 git 에 올라가지 않아요. 아래 명령은 테이블을 만들고 링크를 보여줘요. 그 링크를 열고 로그인하면 첫 가족을 만들고 앱 관리자가 돼요.
 
    ```sh
    pnpm --filter @mamma-koja/mamma-koja invite:first-family
@@ -38,7 +38,8 @@
 
 ## 기록 보관
 
-기록은 Turso 에만 있어요. 무료 요금제로 되돌릴 수 있는 기간은 짧으니, 실수로 지웠으면 바로 Turso 에서 되돌리세요.
+- 기록은 Supabase 에만 있고 백업은 없어요. 앱에서 지운 아기와 기록은 되돌릴 수 없어요.
+- 무료 프로젝트는 일주일 동안 거의 쓰지 않으면 멈춰요. 기록은 남아 있으니 Supabase 화면에서 다시 켜면 돼요.
 
 ## 개발
 
@@ -47,7 +48,7 @@
 | 명령                                | 하는 일                                                                                                                      |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm install`                      | 의존성 설치                                                                                                                  |
-| `pnpm dev`                          | 개발 서버를 `http://127.0.0.1:3210` 에서 실행                                                                                |
+| `pnpm dev`                          | 개발 서버를 `http://127.0.0.1:3210` 에서, 개발용 데이터베이스를 3220 포트에서 실행                                           |
 | `pnpm build` / `pnpm start`         | 운영용으로 빌드 / 빌드한 앱을 `http://127.0.0.1:3210` 에서 실행                                                              |
 | `pnpm lint`                         | 코드 규칙 검사                                                                                                               |
 | `pnpm format` / `pnpm format:check` | 포맷 자동 수정 / 검사                                                                                                        |

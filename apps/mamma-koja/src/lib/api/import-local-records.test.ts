@@ -1,17 +1,18 @@
-import { type Client, createClient } from "@libsql/client";
+import { DatabaseSync } from "node:sqlite";
+import type { Pool } from "pg";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createBabyRepository } from "./babies";
 import { importLocalRecords } from "./import-local-records";
 import { createRecordRepository } from "./records";
 import { addFamily, openTestDatabase } from "./test-database";
 
-let source: Client;
-let target: Client;
+let source: DatabaseSync;
+let target: Pool;
 
 beforeEach(async () => {
   target = await openTestDatabase();
-  source = createClient({ url: ":memory:" });
-  await source.executeMultiple(`
+  source = new DatabaseSync(":memory:");
+  source.exec(`
     CREATE TABLE babies (id INTEGER PRIMARY KEY, name TEXT, birth_date TEXT);
     CREATE TABLE records (
       id INTEGER PRIMARY KEY, kind TEXT, started_at INTEGER, ended_at INTEGER,
@@ -59,7 +60,7 @@ describe("기존 기록 옮기기", () => {
     expect(await importLocalRecords(source, target)).toMatchObject({
       ok: false
     });
-    const { rows } = await target.execute("SELECT count(*) AS n FROM records");
+    const { rows } = await target.query("SELECT count(*) AS n FROM records");
     expect(rows[0]!.n).toBe(3);
   });
 
@@ -68,15 +69,15 @@ describe("기존 기록 옮기기", () => {
     await addFamily(target, "콩이");
     await addFamily(target, "이웃");
     expect((await importLocalRecords(source, target)).ok).toBe(false);
-    const { rows } = await target.execute("SELECT 1 FROM babies");
+    const { rows } = await target.query("SELECT 1 FROM babies");
     expect(rows).toEqual([]);
   });
 
   it("중간에 실패하면 모두 되돌린다", async () => {
     await addFamily(target, "콩이");
-    await source.execute("UPDATE records SET kind = '모름' WHERE id = 3");
+    source.exec("UPDATE records SET kind = '모름' WHERE id = 3");
     await expect(importLocalRecords(source, target)).rejects.toThrow();
-    const { rows } = await target.execute("SELECT 1 FROM babies");
+    const { rows } = await target.query("SELECT 1 FROM babies");
     expect(rows).toEqual([]);
   });
 });

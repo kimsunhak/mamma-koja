@@ -64,7 +64,7 @@ test("초대받지 않은 사람은 들어올 수 없고 저장되지 않는다"
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "초대받은 가족만"
   );
-  expect((await db.execute("SELECT 1 FROM users")).rows).toEqual([]);
+  expect((await db.query("SELECT 1 FROM users")).rows).toEqual([]);
 
   await page.goto("/invite/wrong-token");
   await expect(page.getByRole("heading")).toHaveText(
@@ -86,7 +86,7 @@ test("이메일이 없으면 저장하지 않고 이유를 안내한다", async 
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "이메일이 있어야 로그인할 수 있어요."
   );
-  expect((await db.execute("SELECT 1 FROM users")).rows).toEqual([]);
+  expect((await db.query("SELECT 1 FROM users")).rows).toEqual([]);
 });
 
 test("카카오에서 취소하면 다시 시도하게 안내한다", async ({ page, db }) => {

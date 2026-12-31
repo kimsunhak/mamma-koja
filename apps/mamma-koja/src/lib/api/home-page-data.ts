@@ -28,7 +28,7 @@ export async function getHomePageData(): Promise<HomePageData> {
   const { selected } = babySelection;
   if (!selected) return { now, babySelection, records: null };
 
-  const { records } = await getRepositories();
+  const { records } = getRepositories();
   const [latest, ongoing, today] = await Promise.all([
     records.latest(viewer.id, selected.id),
     records.listOngoing(viewer.id, selected.id),

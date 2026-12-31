@@ -1,11 +1,11 @@
-import type { Client } from "@libsql/client";
+import type { Pool } from "pg";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DAY_MS } from "@/lib/time";
 import { createFamilyRepository, type FamilyRepository } from "./families";
 import { addFamily, addMember, NOW, openTestDatabase } from "./test-database";
 import { createUserRepository, type UserRepository } from "./users";
 
-let db: Client;
+let db: Pool;
 let families: FamilyRepository;
 let users: UserRepository;
 

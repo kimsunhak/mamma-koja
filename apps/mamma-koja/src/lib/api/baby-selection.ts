@@ -9,7 +9,7 @@ const COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
 /** 기억한 아기가 없거나 볼 수 없게 됐으면 첫 아기를 고른다. */
 export async function getBabySelection(userId: number): Promise<BabySelection> {
   const rememberedId = Number((await cookies()).get(COOKIE_NAME)?.value);
-  const repositories = await getRepositories();
+  const repositories = getRepositories();
   const [babies, families] = await Promise.all([
     repositories.babies.list(userId),
     repositories.families.list(userId)

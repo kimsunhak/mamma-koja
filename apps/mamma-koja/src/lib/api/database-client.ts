@@ -1,4 +1,5 @@
 import "server-only";
+import { attachDatabasePool } from "@vercel/functions/db-connections";
 import { type BabyRepository, createBabyRepository } from "./babies";
 import { createFamilyRepository, type FamilyRepository } from "./families";
 import { openDatabase } from "./open-database";
@@ -14,11 +15,13 @@ type Repositories = {
 
 // 개발 서버가 모듈을 다시 불러올 때마다 데이터베이스 연결이 쌓이는 것을 막는다.
 const globalStore = globalThis as typeof globalThis & {
-  repositories?: Promise<Repositories>;
+  repositories?: Repositories;
 };
 
-async function openRepositories(): Promise<Repositories> {
-  const db = await openDatabase();
+function openRepositories(): Repositories {
+  const db = openDatabase();
+  // Vercel 이 함수를 멈추기 전에 쉬는 연결을 닫게 한다.
+  attachDatabasePool(db);
   return {
     users: createUserRepository(db),
     families: createFamilyRepository(db),
@@ -27,11 +30,7 @@ async function openRepositories(): Promise<Repositories> {
   };
 }
 
-export function getRepositories(): Promise<Repositories> {
-  globalStore.repositories ??= openRepositories().catch((error: unknown) => {
-    // 잠깐 연결이 끊긴 것이면 다음 요청에서 다시 연결해야 한다.
-    delete globalStore.repositories;
-    throw error;
-  });
+export function getRepositories(): Repositories {
+  globalStore.repositories ??= openRepositories();
   return globalStore.repositories;
 }
