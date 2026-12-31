@@ -18,7 +18,7 @@ const today = () => toDateKey(Date.now());
 function openForm(page: Page, kind: string) {
   return page
     .getByRole("region", { name: "기록하기" })
-    .getByRole("button", { name: kind })
+    .getByRole("button", { name: kind, exact: true })
     .click();
 }
 
@@ -53,7 +53,7 @@ test("모유수유를 시작하고 끝낸다", async ({ page }) => {
 });
 
 test("분유는 끝낼 때 실제 먹은 양으로 고칠 수 있다", async ({ page }) => {
-  await openForm(page, "분유·유축");
+  await openForm(page, "분유수유");
   await page.getByRole("button", { name: "저장" }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
     "먹은 양"
@@ -64,11 +64,35 @@ test("분유는 끝낼 때 실제 먹은 양으로 고칠 수 있다", async ({ 
   await page.getByRole("button", { name: "다 먹었어요" }).click();
   await page.getByLabel("먹은 양").fill("90");
   await page.getByRole("button", { name: "저장" }).click();
-  await expect(todayList(page)).toContainText("분유 90ml");
+  await expect(todayList(page)).toContainText("분유수유 90ml");
+
+  await todayList(page).getByRole("button", { name: "분유수유 90ml" }).click();
+  await page.getByRole("dialog").getByText("유축수유", { exact: true }).click();
+  await page.getByRole("button", { name: "저장" }).click();
+  await expect(todayList(page)).toContainText("유축수유 90ml");
 
   await page.getByRole("link", { name: "날짜별" }).click();
   await expect(page).toHaveURL(`/days/${today()}`);
-  await expect(page.getByRole("main")).toContainText("90ml");
+  await expect(page.getByRole("main")).toContainText("유축수유 총량90ml");
+  await expect(page.getByRole("main")).toContainText("분유수유 총량0ml");
+});
+
+test("유축은 짠 시각과 양만 적고 수유로 세지 않는다", async ({ page }) => {
+  await openForm(page, "유축");
+  const sheet = page.getByRole("dialog", { name: "유축 기록" });
+  await expect(sheet.getByRole("group", { name: "유축한 시각" })).toBeVisible();
+  await expect(sheet.getByText("지금 상태")).toBeHidden();
+  await sheet.getByLabel("짠 양").fill("150");
+  await sheet.getByRole("button", { name: "저장" }).click();
+
+  await expect(todayList(page)).toContainText("유축 150ml");
+  await expect(page.getByRole("banner")).toContainText(
+    "아래에서 첫 수유를 기록해 보세요."
+  );
+  await page.getByRole("link", { name: "날짜별" }).click();
+  await expect(page).toHaveURL(`/days/${today()}`);
+  await expect(page.getByRole("main")).toContainText("수유0번");
+  await expect(page.getByRole("main")).toContainText("유축 총량150ml");
 });
 
 test("오전·오후로 입력한 어젯밤 수면을 어제 기록에 남긴다", async ({
@@ -194,7 +218,7 @@ test("기저귀 기록을 고치고 지운다", async ({ page }) => {
 });
 
 test("연결이 끊겨도 입력한 내용을 잃지 않는다", async ({ page, context }) => {
-  await openForm(page, "분유·유축");
+  await openForm(page, "분유수유");
   await page.getByLabel("먹은 양").fill("75");
 
   await context.setOffline(true);
@@ -207,7 +231,7 @@ test("연결이 끊겨도 입력한 내용을 잃지 않는다", async ({ page, 
 
   await context.setOffline(false);
   await page.getByRole("button", { name: "저장" }).click();
-  await expect(todayList(page)).toContainText("분유 75ml");
+  await expect(todayList(page)).toContainText("분유수유 75ml");
 });
 
 test("다른 가족이 남긴 기록이 앱으로 돌아오면 보인다", async ({

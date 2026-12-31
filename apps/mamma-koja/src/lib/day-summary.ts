@@ -3,7 +3,10 @@ import type { BabyRecord } from "./api/record-types";
 
 export type DaySummary = {
   feedingCount: number;
-  bottleTotalMl: number;
+  expressedMl: number;
+  formulaMl: number;
+  /** 먹인 양이 아니라 짠 양 */
+  pumpedMl: number;
   sleepMs: number;
   peeCount: number;
   poopCount: number;
@@ -17,7 +20,9 @@ export function summarizeDay(
   const { start, end } = dayRange(dateKey);
   const summary: DaySummary = {
     feedingCount: 0,
-    bottleTotalMl: 0,
+    expressedMl: 0,
+    formulaMl: 0,
+    pumpedMl: 0,
     sleepMs: 0,
     peeCount: 0,
     poopCount: 0
@@ -37,9 +42,16 @@ export function summarizeDay(
       case "breast":
         summary.feedingCount += 1;
         break;
-      case "bottle":
+      case "expressed":
         summary.feedingCount += 1;
-        summary.bottleTotalMl += record.amountMl;
+        summary.expressedMl += record.amountMl;
+        break;
+      case "formula":
+        summary.feedingCount += 1;
+        summary.formulaMl += record.amountMl;
+        break;
+      case "pumping":
+        summary.pumpedMl += record.amountMl;
         break;
       case "diaper":
         if (record.contents !== "poop") summary.peeCount += 1;

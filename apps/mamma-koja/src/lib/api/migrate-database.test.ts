@@ -17,6 +17,11 @@ beforeEach(async () => {
 async function revertToFirstTables() {
   await db.query("DROP TABLE baby_photos, album_photos");
   await db.query("ALTER TABLE members DROP COLUMN description");
+  await db.query(`ALTER TABLE records
+    DROP CONSTRAINT records_pumping_check,
+    DROP CONSTRAINT records_kind_check,
+    ADD CONSTRAINT records_kind_check
+      CHECK (kind IN ('breast', 'bottle', 'sleep', 'diaper'))`);
   await db.query("DROP SCHEMA migrations CASCADE");
 }
 

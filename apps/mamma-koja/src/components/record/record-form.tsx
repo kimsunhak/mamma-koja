@@ -2,7 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { createRecord, deleteRecord, updateRecord } from "./record-actions";
-import { CONTENTS_LABEL, MILK_LABEL } from "@/lib/record-text";
+import { CONTENTS_LABEL, KIND_LABEL } from "@/lib/record-text";
 import type { BabyRecord, RecordKind } from "@/lib/api/record-types";
 import type { RecordInput } from "@/lib/record-input";
 import { type ClockParts, fromClockParts, toClockParts } from "@/lib/time";
@@ -11,7 +11,6 @@ import { TimeField } from "../date-time/time-field";
 import { ErrorMessage } from "../error-message";
 import { useServerAction } from "../use-server-action";
 
-type Milk = keyof typeof MILK_LABEL;
 type Contents = keyof typeof CONTENTS_LABEL;
 
 export type FormTarget =
@@ -33,7 +32,9 @@ const FEEDING_WORDS = {
 
 const WORDS = {
   breast: FEEDING_WORDS,
-  bottle: FEEDING_WORDS,
+  expressed: FEEDING_WORDS,
+  formula: FEEDING_WORDS,
+  pumping: { start: "유축한 시각" },
   sleep: {
     start: "잠든 시각",
     end: "깬 시각",
@@ -43,9 +44,9 @@ const WORDS = {
   diaper: { start: "기저귀 간 시각" }
 } as const;
 
-const MILK_OPTIONS = [
-  { value: "formula", label: MILK_LABEL.formula },
-  { value: "expressed", label: MILK_LABEL.expressed }
+const BOTTLE_OPTIONS = [
+  { value: "expressed", label: KIND_LABEL.expressed },
+  { value: "formula", label: KIND_LABEL.formula }
 ] as const;
 
 const CONTENTS_OPTIONS = [
@@ -58,7 +59,7 @@ const AMOUNT_PRESETS = [60, 80, 100, 120, 140, 160];
 
 function initialEnd(target: FormTarget): ClockParts | null {
   const { record } = target;
-  if (record === null || record.kind === "diaper") return null;
+  if (record === null || !("endedAt" in record)) return null;
   if (record.endedAt !== null) return toClockParts(record.endedAt);
   return target.finishing ? toClockParts(Date.now()) : null;
 }
@@ -70,20 +71,22 @@ export function RecordForm({
   target: FormTarget;
   onDone: () => void;
 }) {
-  const { kind, record } = target;
-  const bottle = record?.kind === "bottle" ? record : null;
+  const { record } = target;
+  const [kind, setKind] = useState(target.kind);
   const [start, setStart] = useState(() =>
     toClockParts(record?.startedAt ?? Date.now())
   );
   const [end, setEnd] = useState(() => initialEnd(target));
-  const [milk, setMilk] = useState<Milk>(bottle?.milk ?? "formula");
-  const [amount, setAmount] = useState(bottle ? String(bottle.amountMl) : "");
+  const [amount, setAmount] = useState(
+    record && "amountMl" in record ? String(record.amountMl) : ""
+  );
   const [contents, setContents] = useState<Contents | null>(
     record?.kind === "diaper" ? record.contents : null
   );
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { pending, error, run } = useServerAction();
   const words = WORDS[kind];
+  const isBottle = kind === "expressed" || kind === "formula";
 
   function toInput(): RecordInput {
     const startedAt = fromClockParts(start);
@@ -92,8 +95,11 @@ export function RecordForm({
       case "breast":
       case "sleep":
         return { kind, startedAt, endedAt };
-      case "bottle":
-        return { kind, startedAt, endedAt, milk, amountMl: Number(amount) };
+      case "expressed":
+      case "formula":
+        return { kind, startedAt, endedAt, amountMl: Number(amount) };
+      case "pumping":
+        return { kind, startedAt, amountMl: Number(amount) };
       case "diaper":
         // 고르지 않은 상태도 그대로 보내 서버 검증이 안내 문구를 정하게 한다.
         return { kind, startedAt, contents: contents as Contents };
@@ -113,50 +119,51 @@ export function RecordForm({
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      {kind === "bottle" && (
-        <>
-          <Choice
-            legend="종류"
-            options={MILK_OPTIONS}
-            value={milk}
-            onChange={setMilk}
-          />
-          <div>
-            <label
-              htmlFor="amount"
-              className="mb-2 block font-bold text-muted text-sm"
-            >
-              먹은 양
-            </label>
-            <div className="flex h-14 items-center rounded-2xl bg-page px-4 focus-within:outline-2 focus-within:outline-accent">
-              <input
-                id="amount"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="0"
-                className="min-w-0 flex-1 bg-transparent font-extrabold text-2xl text-ink outline-none placeholder:text-muted/60"
-                value={amount}
-                onChange={(event) =>
-                  setAmount(event.target.value.replace(/\D/g, ""))
-                }
-              />
-              <span className="text-muted">ml</span>
-            </div>
-            <div className="mt-2 grid grid-cols-6 gap-1.5">
-              {AMOUNT_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  aria-pressed={amount === String(preset)}
-                  className="h-11 rounded-xl bg-page text-muted tabular-nums aria-pressed:bg-kind-tint aria-pressed:font-bold aria-pressed:text-kind"
-                  onClick={() => setAmount(String(preset))}
-                >
-                  {preset}
-                </button>
-              ))}
-            </div>
+      {isBottle && record && (
+        <Choice
+          legend="종류"
+          options={BOTTLE_OPTIONS}
+          value={kind}
+          onChange={setKind}
+        />
+      )}
+
+      {(isBottle || kind === "pumping") && (
+        <div>
+          <label
+            htmlFor="amount"
+            className="mb-2 block font-bold text-muted text-sm"
+          >
+            {isBottle ? "먹은 양" : "짠 양"}
+          </label>
+          <div className="flex h-14 items-center rounded-2xl bg-page px-4 focus-within:outline-2 focus-within:outline-accent">
+            <input
+              id="amount"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="0"
+              className="min-w-0 flex-1 bg-transparent font-extrabold text-2xl text-ink outline-none placeholder:text-muted/60"
+              value={amount}
+              onChange={(event) =>
+                setAmount(event.target.value.replace(/\D/g, ""))
+              }
+            />
+            <span className="text-muted">ml</span>
           </div>
-        </>
+          <div className="mt-2 grid grid-cols-6 gap-1.5">
+            {AMOUNT_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                aria-pressed={amount === String(preset)}
+                className="h-11 rounded-xl bg-page text-muted tabular-nums aria-pressed:bg-kind-tint aria-pressed:font-bold aria-pressed:text-kind"
+                onClick={() => setAmount(String(preset))}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {kind === "diaper" && (

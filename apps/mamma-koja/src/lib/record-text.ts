@@ -3,12 +3,12 @@ import type { BabyRecord, RecordKind } from "./api/record-types";
 
 export const KIND_LABEL: Record<RecordKind, string> = {
   breast: "모유수유",
-  bottle: "분유·유축",
+  expressed: "유축수유",
+  formula: "분유수유",
+  pumping: "유축",
   sleep: "수면",
   diaper: "기저귀"
 };
-
-export const MILK_LABEL = { formula: "분유", expressed: "유축" } as const;
 
 export const CONTENTS_LABEL = {
   pee: "소변",
@@ -18,8 +18,10 @@ export const CONTENTS_LABEL = {
 
 export function recordTitle(record: BabyRecord): string {
   switch (record.kind) {
-    case "bottle":
-      return `${MILK_LABEL[record.milk]} ${record.amountMl}ml`;
+    case "expressed":
+    case "formula":
+    case "pumping":
+      return `${KIND_LABEL[record.kind]} ${record.amountMl}ml`;
     case "diaper":
       return `기저귀 ${CONTENTS_LABEL[record.contents]}`;
     default:
@@ -37,7 +39,7 @@ function clockOn(epochMs: number, viewedDateKey: string): string {
 
 export function recordTime(record: BabyRecord, viewedDateKey: string): string {
   const start = clockOn(record.startedAt, viewedDateKey);
-  if (record.kind === "diaper") return start;
+  if (!("endedAt" in record)) return start;
   if (record.endedAt === null) return `${start}부터`;
   const duration = formatDuration(record.endedAt - record.startedAt);
   return `${start} ~ ${clockOn(record.endedAt, viewedDateKey)} (${duration})`;

@@ -21,8 +21,8 @@ export function OngoingCard({
   const sleeping = record.kind === "sleep";
 
   function finish() {
-    // 분유는 남긴 양을 빼고 실제 먹은 양을 확인해야 끝낼 수 있다.
-    if (record.kind === "bottle") {
+    // 젖병은 남긴 양을 빼고 실제 먹은 양을 확인해야 끝낼 수 있다.
+    if ("amountMl" in record) {
       openSheet({ kind: record.kind, record, finishing: true });
     } else {
       run(() => finishRecord(record.id));

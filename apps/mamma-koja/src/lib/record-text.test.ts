@@ -4,17 +4,19 @@ import { recordTime, recordTitle } from "./record-text";
 const at = (iso: string) => Date.parse(`${iso}:00+09:00`);
 
 describe("기록 설명", () => {
-  it("분유·유축과 기저귀는 세부 내용을 제목에 담는다", () => {
+  it("양이 있는 기록과 기저귀는 세부 내용을 제목에 담는다", () => {
     expect(
       recordTitle({
         id: 1,
-        kind: "bottle",
+        kind: "expressed",
         startedAt: 1,
         endedAt: 2,
-        milk: "expressed",
         amountMl: 90
       })
-    ).toBe("유축 90ml");
+    ).toBe("유축수유 90ml");
+    expect(
+      recordTitle({ id: 1, kind: "pumping", startedAt: 1, amountMl: 150 })
+    ).toBe("유축 150ml");
     expect(
       recordTitle({ id: 1, kind: "diaper", startedAt: 1, contents: "both" })
     ).toBe("기저귀 소변·대변");

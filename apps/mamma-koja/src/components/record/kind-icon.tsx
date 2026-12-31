@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
 import type { RecordKind } from "@/lib/api/record-types";
 
+const BOTTLE_SHAPE = (
+  <>
+    <path d="M10 5.5c0-1.4.6-2.7 2-2.7s2 1.3 2 2.7" />
+    <path d="M8 5.8h8v2.6H8z" />
+    <path d="M8.4 8.4C7.3 9.4 6.8 10.6 6.8 12v6.4a2.8 2.8 0 0 0 2.8 2.8h4.8a2.8 2.8 0 0 0 2.8-2.8V12c0-1.4-.5-2.6-1.6-3.6" />
+  </>
+);
+
 const SHAPES: Record<RecordKind, ReactNode> = {
   breast: (
     <>
@@ -12,12 +20,28 @@ const SHAPES: Record<RecordKind, ReactNode> = {
       />
     </>
   ),
-  bottle: (
+  expressed: (
     <>
-      <path d="M10 5.5c0-1.4.6-2.7 2-2.7s2 1.3 2 2.7" />
-      <path d="M8 5.8h8v2.6H8z" />
-      <path d="M8.4 8.4C7.3 9.4 6.8 10.6 6.8 12v6.4a2.8 2.8 0 0 0 2.8 2.8h4.8a2.8 2.8 0 0 0 2.8-2.8V12c0-1.4-.5-2.6-1.6-3.6" />
+      {BOTTLE_SHAPE}
+      <path
+        d="M12 18.2c-1.9-1.2-3-2.2-3-3.5a1.6 1.6 0 0 1 3-.7 1.6 1.6 0 0 1 3 .7c0 1.3-1.1 2.3-3 3.5Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </>
+  ),
+  formula: (
+    <>
+      {BOTTLE_SHAPE}
       <path d="M13.6 12.4h3.4M13.6 15.4h3.4" />
+    </>
+  ),
+  pumping: (
+    <>
+      <path d="M3 2.8c3.4 0 4.4 2.2 7.4 2.2H14v4.2h-3.6c-3 0-4 2.2-7.4 2.2Z" />
+      <path d="M14 6.2 19.6 4M12 9.2v2.4" />
+      <path d="M8.4 11.6h7.2v7a2.6 2.6 0 0 1-2.6 2.6h-2a2.6 2.6 0 0 1-2.6-2.6Z" />
+      <path d="M8.4 16.2h7.2" />
     </>
   ),
   sleep: (

@@ -24,10 +24,16 @@ export function DaySummaryTotals({ summary }: { summary: DaySummary }) {
     <dl className="grid grid-cols-2 gap-2">
       <Total kind="breast" label="수유" value={`${summary.feedingCount}번`} />
       <Total
-        kind="bottle"
-        label="분유·유축 총량"
-        value={`${summary.bottleTotalMl}ml`}
+        kind="expressed"
+        label="유축수유 총량"
+        value={`${summary.expressedMl}ml`}
       />
+      <Total
+        kind="formula"
+        label="분유수유 총량"
+        value={`${summary.formulaMl}ml`}
+      />
+      <Total kind="pumping" label="유축 총량" value={`${summary.pumpedMl}ml`} />
       <Total
         kind="sleep"
         label="총 수면"

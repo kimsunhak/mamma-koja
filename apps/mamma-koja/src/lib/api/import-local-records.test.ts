@@ -43,7 +43,6 @@ describe("기존 기록 옮기기", () => {
       feeding: {
         startedAt: 1000,
         endedAt: 2000,
-        milk: "formula",
         amountMl: 80
       },
       sleep: { startedAt: 3000, endedAt: null },
