@@ -45,7 +45,7 @@ packages/tsconfig → packages/eslint-config → packages/ui → apps/*
 
 ## 기술 스택
 
-Node 22.13 이상, pnpm 10.33.0, Turborepo, Next 16.5.3 App Router, React 19.3.1, TypeScript 5.9.3(strict), ESLint 9.39.5(flat config), Tailwind v4(CSS-first `@theme`), Supabase Postgres(`pg`, node-pg-migrate), 카카오 로그인(OpenID Connect), Vitest, Playwright.
+Node 22.13 이상, pnpm 10.33.0, Turborepo, Next 16.5.3 App Router, React 19.3.1, TypeScript 5.9.3(strict), ESLint 9.39.5(flat config), Tailwind v4(CSS-first `@theme`), Supabase Postgres(`pg`, node-pg-migrate), Supabase Storage(`@supabase/storage-js`), 카카오 로그인(OpenID Connect), Vitest, Playwright.
 
 ## 제약
 
