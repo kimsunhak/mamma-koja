@@ -1,5 +1,5 @@
 /** 서버 액션이 받는 요청 한도 1MB 보다 작아야 안내 문구를 보여줄 수 있다. */
-export const MAX_PHOTO_BYTES = 500_000;
+export const MAX_PHOTO_BYTES = 900_000;
 
 const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
 
