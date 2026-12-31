@@ -40,6 +40,11 @@ const TABLES = `
     birth_date TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS babies_family ON babies (family_id);
+  CREATE TABLE IF NOT EXISTS baby_photos (
+    baby_id BIGINT PRIMARY KEY REFERENCES babies (id) ON DELETE CASCADE,
+    id TEXT NOT NULL UNIQUE,
+    image BYTEA NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS records (
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     baby_id BIGINT NOT NULL REFERENCES babies (id) ON DELETE CASCADE,
@@ -68,6 +73,7 @@ const CLOSE_PUBLIC_API = [
   "members",
   "invites",
   "babies",
+  "baby_photos",
   "records"
 ]
   .map((table) => `ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;`)

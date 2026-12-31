@@ -6,7 +6,12 @@ export type BabyProfile = {
   birthDate: string;
 };
 
-export type Baby = BabyProfile & { id: number; familyId: string };
+export type Baby = BabyProfile & {
+  id: number;
+  familyId: string;
+  /** 사진을 바꾸면 달라진다. 사진이 없으면 null */
+  photoId: string | null;
+};
 
 export type BabyWithRecordCount = Baby & { recordCount: number };
 

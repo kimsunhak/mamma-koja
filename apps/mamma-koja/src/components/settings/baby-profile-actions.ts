@@ -8,6 +8,7 @@ import {
   type BabyProfileInput,
   parseBabyProfileInput
 } from "@/lib/baby-profile-input";
+import { parseBabyPhoto } from "@/lib/baby-photo-input";
 import { toDateKey } from "@/lib/time";
 import type { ActionResult } from "../action-result";
 
@@ -67,6 +68,31 @@ export async function updateBaby(
   );
   refreshAll();
   return updated ? { ok: true } : GONE;
+}
+
+export async function saveBabyPhoto(
+  id: number,
+  raw: Blob
+): Promise<ActionResult> {
+  const viewer = await requireViewer();
+  const parsed = await parseBabyPhoto(raw);
+  if (!parsed.ok) return parsed;
+  const { babyPhotos } = getRepositories();
+  const saved = await babyPhotos.save(
+    viewer.id,
+    idSchema.parse(id),
+    parsed.image
+  );
+  refreshAll();
+  return saved ? { ok: true } : GONE;
+}
+
+export async function removeBabyPhoto(id: number): Promise<ActionResult> {
+  const viewer = await requireViewer();
+  const { babyPhotos } = getRepositories();
+  await babyPhotos.remove(viewer.id, idSchema.parse(id));
+  refreshAll();
+  return { ok: true };
 }
 
 export async function removeBaby(id: number): Promise<ActionResult> {

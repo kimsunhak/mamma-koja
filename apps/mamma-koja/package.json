@@ -13,6 +13,7 @@
     "test:e2e": "next build && playwright test",
     "clean": "rm -rf .next .turbo",
     "invite:first-family": "tsx --env-file-if-exists=.env.production.local scripts/invite-first-family.ts",
+    "update:schema": "tsx --env-file-if-exists=.env.production.local scripts/update-schema.ts",
     "import:local-records": "tsx --env-file-if-exists=.env.production.local scripts/import-local-records.ts"
   },
   "dependencies": {

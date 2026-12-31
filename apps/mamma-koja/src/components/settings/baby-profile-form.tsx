@@ -17,6 +17,7 @@ export function BabyProfileForm({
   today,
   save,
   onSaved,
+  photo,
   children
 }: {
   label: string;
@@ -24,6 +25,8 @@ export function BabyProfileForm({
   today: string;
   save: (input: BabyProfileInput) => Promise<ActionResult>;
   onSaved?: () => void;
+  /** 이름 위에 둘 사진 */
+  photo?: ReactNode;
   /** 저장 버튼 옆에 둘 버튼 */
   children?: ReactNode;
 }) {
@@ -51,6 +54,7 @@ export function BabyProfileForm({
       aria-label={label}
       className="space-y-6 rounded-3xl bg-surface p-5 shadow-card"
     >
+      {photo}
       <div>
         <label
           htmlFor={nameId}

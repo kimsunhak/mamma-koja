@@ -26,6 +26,14 @@
    pnpm --filter @mamma-koja/mamma-koja import:local-records
    ```
 
+## 새 버전 배포하기
+
+`main` 에 병합하면 Vercel 이 배포해요. 새 버전이 테이블을 추가했으면 **병합하기 전에** 아래 명령을 실행해요. 순서가 바뀌면 배포한 앱이 새 테이블을 찾지 못해 화면을 열 수 없어요. "첫 가족 만들기"에서 만든 `.env.production.local` 파일이 필요해요. 기록은 바뀌지 않고, 여러 번 실행해도 괜찮아요.
+
+```sh
+pnpm --filter @mamma-koja/mamma-koja update:schema
+```
+
 ## 가족 초대하기
 
 - **우리 가족**: 가족 관리자가 "설정"에서 "가족 초대 링크 만들기"를 눌러 보내요. 7일 동안 여러 명이 쓸 수 있어요.

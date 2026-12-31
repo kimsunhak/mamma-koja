@@ -18,8 +18,11 @@ export function createBabyRepository(db: Pool): BabyRepository {
   return {
     async list(userId) {
       const { rows } = await db.query<Baby>(
-        `SELECT b.id, b.family_id AS "familyId", b.name, b.birth_date AS "birthDate"
-         FROM babies b JOIN members m ON m.family_id = b.family_id
+        `SELECT b.id, b.family_id AS "familyId", b.name, b.birth_date AS "birthDate",
+           p.id AS "photoId"
+         FROM babies b
+           JOIN members m ON m.family_id = b.family_id
+           LEFT JOIN baby_photos p ON p.baby_id = b.id
          WHERE m.user_id = $1 ORDER BY m.id, b.id`,
         [userId]
       );
