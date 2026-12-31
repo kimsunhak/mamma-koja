@@ -5,6 +5,7 @@ pnpm workspace와 Turborepo로 앱과 공유 패키지를 나눠요.
 ## 워크스페이스
 
 - **`apps/mamma-koja`** — 수유·수면·기저귀를 아기별로 기록하고 날짜별 합계와 아기 나이를 보는 앱이에요.
+- **`apps/mamma-koja-watch`** — 애플워치 앱이에요. Swift 로 만들어서 pnpm 워크스페이스에 들어가지 않고, 서버의 `/api/watch` 만 불러요. 설치와 폴더 구조는 [apple-watch.md](../guides/apple-watch.md)에 있어요.
 - **`packages/tsconfig`** — `base.json`(공통 컴파일러 옵션), `next.json`, `react.json`이 있어요. 각 워크스페이스의 `tsconfig.json`이 `extends`로 가져다 써요.
 - **`packages/eslint-config`** — `base.js`(TypeScript 공통 규칙), `next.js`(Next 전용 규칙 추가)가 있어요. 각 워크스페이스의 `eslint.config.mjs`가 가져다 써요.
 - **`packages/ui`** — 디자인 토큰(`src/styles/globals.css`), `cn()`(`src/lib/utils.ts`), 원시 컴포넌트(`src/components/`)가 있어요. 공유 범위는 [dependency-layers.md](./dependency-layers.md)에서 다뤄요.
@@ -45,3 +46,4 @@ pnpm workspace와 Turborepo로 앱과 공유 패키지를 나눠요.
 1. `/api/auth/kakao`가 카카오로 보내고, `/api/auth/kakao/callback`이 돌아온 사람을 확인해요. 처음 온 사람은 쓸 수 있는 초대가 있을 때만 저장해요.
 2. 로그인 상태는 `sessions` 테이블과 쿠키로 확인해요. 페이지 데이터 파일과 서버 액션은 `requireViewer()`로 시작해요.
 3. 저장소 함수는 로그인한 사람의 번호를 받아, 그 사람이 속한 가족의 아기와 기록만 다뤄요.
+4. 워치는 쿠키 대신 `watches` 테이블에 있는 열쇠로 확인해요. 워치에 뜬 숫자를 로그인한 휴대폰에 넣으면 그 사람의 워치가 돼요. 이 열쇠로는 `/api/watch` 만 부를 수 있어요.

@@ -1,3 +1,4 @@
+import type { Pool } from "pg";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { RecordInput } from "@/lib/record-input";
 import { createBabyRepository } from "./babies";
@@ -6,6 +7,7 @@ import { addFamily, addMember, openTestDatabase } from "./test-database";
 
 const at = (iso: string) => Date.parse(`${iso}:00+09:00`);
 
+let db: Pool;
 let repository: RecordRepository;
 let user: number;
 let outsider: number;
@@ -20,7 +22,7 @@ async function create(babyId: number, input: RecordInput): Promise<number> {
 }
 
 beforeEach(async () => {
-  const db = await openTestDatabase();
+  db = await openTestDatabase();
   repository = createRecordRepository(db);
   const family = await addFamily(db, "콩이");
   user = await addMember(db, family, "할머니");
@@ -180,6 +182,58 @@ describe("기록 저장소", () => {
     expect(await repository.listByDay(user, baby, "2026-12-29")).toEqual([
       { ...changed, id }
     ]);
+  });
+
+  it("같은 기록을 다시 보내면 한 번만 저장한다", async () => {
+    const formula = {
+      kind: "formula",
+      startedAt: at("2026-12-29T04:00"),
+      endedAt: null,
+      amountMl: 120
+    } as const;
+    const id = await repository.createOnce(user, baby, formula);
+    expect(id).not.toBeNull();
+    expect(await repository.createOnce(user, baby, formula)).toBe(id);
+
+    const others = [
+      await repository.createOnce(user, sibling, formula),
+      await repository.createOnce(user, baby, {
+        ...formula,
+        kind: "expressed"
+      }),
+      await repository.createOnce(user, baby, {
+        ...formula,
+        startedAt: formula.startedAt + 1
+      })
+    ];
+    expect(new Set([id, ...others]).size).toBe(4);
+    expect(await repository.createOnce(outsider, baby, formula)).toBeNull();
+  });
+
+  it("끝낼 때 젖병 수유만 실제 먹은 양으로 바꾼다", async () => {
+    const startedAt = at("2026-12-29T04:00");
+    const endedAt = at("2026-12-29T04:20");
+    const formula = { kind: "formula", startedAt, amountMl: 120 } as const;
+    const breast = { kind: "breast", startedAt } as const;
+    const less = await create(baby, { ...formula, endedAt: null });
+    const same = await create(sibling, { ...formula, endedAt: null });
+    const nursed = await create(baby, { ...breast, endedAt: null });
+
+    expect(await repository.finish(user, less, endedAt, 90)).toBe(true);
+    expect(await repository.finish(user, same, endedAt)).toBe(true);
+    expect(await repository.finish(user, nursed, endedAt, 90)).toBe(true);
+    expect(await repository.listByDay(user, baby, "2026-12-29")).toEqual([
+      { ...breast, id: nursed, endedAt },
+      { ...formula, id: less, endedAt, amountMl: 90 }
+    ]);
+    expect(await repository.listByDay(user, sibling, "2026-12-29")).toEqual([
+      { ...formula, id: same, endedAt }
+    ]);
+    const { rows } = await db.query(
+      "SELECT amount_ml FROM records WHERE id = $1",
+      [nursed]
+    );
+    expect(rows).toEqual([{ amount_ml: null }]);
   });
 
   it("다른 아기의 기록과 섞이지 않는다", async () => {

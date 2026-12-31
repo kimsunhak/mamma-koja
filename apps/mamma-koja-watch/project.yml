@@ -1,0 +1,41 @@
+name: MammaKojaWatch
+options:
+  bundleIdPrefix: app.mammakoja
+  deploymentTarget:
+    watchOS: "10.0"
+configFiles:
+  Debug: Config/Default.xcconfig
+  Release: Config/Default.xcconfig
+packages:
+  Core:
+    path: Core
+targets:
+  MammaKojaWatch:
+    type: application
+    platform: watchOS
+    sources: [App]
+    dependencies:
+      - package: Core
+        product: MammaKojaCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MAMMA_KOJA_BUNDLE_ID)
+        PRODUCT_NAME: MammaKoja
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "4"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 맘마코자
+        CFBundleDevelopmentRegion: ko
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKWatchOnly: true
+        ServerOrigin: $(MAMMA_KOJA_SCHEME)://$(MAMMA_KOJA_HOST)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

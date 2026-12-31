@@ -1,0 +1,6 @@
+// 이 Mac 에서 `pnpm dev` 로 켠 서버를 쓴다.
+MAMMA_KOJA_SCHEME = http
+MAMMA_KOJA_HOST = 127.0.0.1:3210
+MAMMA_KOJA_BUNDLE_ID = app.mammakoja.watch
+
+#include? "Local.xcconfig"

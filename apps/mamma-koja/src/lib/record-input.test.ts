@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MINUTE_MS } from "./time";
-import { parseRecordInput } from "./record-input";
+import { parseFinishInput, parseRecordInput } from "./record-input";
 
 const now = Date.parse("2026-12-29T15:00:00+09:00");
 const ago = (minutes: number) => now - minutes * MINUTE_MS;
@@ -71,4 +71,17 @@ describe("기록 입력 검증", () => {
       "골라 주세요"
     );
   });
+});
+
+describe("끝내기 입력 검증", () => {
+  it.each([{}, { amountMl: 90 }])("%o 을 받는다", (raw) => {
+    expect(parseFinishInput(raw)).toEqual({ ok: true, input: raw });
+  });
+
+  it.each([{ amountMl: 0 }, { amountMl: 501 }, { amountMl: "90" }, null])(
+    "%o 을 거절한다",
+    (raw) => {
+      expect(parseFinishInput(raw).ok).toBe(false);
+    }
+  );
 });
