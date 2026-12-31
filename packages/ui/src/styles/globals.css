@@ -16,6 +16,9 @@
   --on-accent: #ffffff;
   --danger: #b3263f;
   --danger-tint: #ffe6ea;
+  /* 카카오가 정한 로그인 버튼 색이라 어두운 화면에서도 바꾸지 않는다. */
+  --kakao: #fee500;
+  --on-kakao: #191919;
   --card-shadow: 0 6px 20px rgb(60 72 130 / 0.08);
 
   --breast: #b8325f;
@@ -65,6 +68,8 @@
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
+  --color-kakao: var(--kakao);
+  --color-on-kakao: var(--on-kakao);
   --color-kind: var(--kind);
   --color-kind-tint: var(--kind-tint);
   --color-sky-ink: var(--sky-ink);

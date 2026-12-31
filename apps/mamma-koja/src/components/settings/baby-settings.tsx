@@ -7,10 +7,14 @@ import { BabyProfileForm } from "./baby-profile-form";
 import { RemoveBabyButton } from "./remove-baby-button";
 
 export function BabySettings({
+  familyId,
   babies,
+  canRemove,
   today
 }: {
+  familyId: string;
   babies: BabyWithRecordCount[];
+  canRemove: boolean;
   today: string;
 }) {
   const [adding, setAdding] = useState(false);
@@ -27,7 +31,7 @@ export function BabySettings({
           today={today}
           save={(input) => updateBaby(baby.id, input)}
         >
-          {babies.length > 1 && <RemoveBabyButton baby={baby} />}
+          {canRemove && babies.length > 1 && <RemoveBabyButton baby={baby} />}
         </BabyProfileForm>
       ))}
 
@@ -37,7 +41,7 @@ export function BabySettings({
           label="새 아기 정보"
           profile={null}
           today={today}
-          save={addBaby}
+          save={(input) => addBaby(familyId, input)}
           onSaved={() => {
             setAdding(false);
             setAdded(true);

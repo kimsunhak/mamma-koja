@@ -35,9 +35,7 @@ export function RecordSheetProvider({ children }: { children: ReactNode }) {
 function sheetTitle(target: FormTarget): string {
   const kind = KIND_LABEL[target.kind];
   if (target.record) return `${kind} 고치기`;
-  return target.ownerName
-    ? `${target.ownerName} · ${kind} 기록`
-    : `${kind} 기록`;
+  return target.babyName ? `${target.babyName} · ${kind} 기록` : `${kind} 기록`;
 }
 
 function Sheet({

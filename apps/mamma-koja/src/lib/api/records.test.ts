@@ -1,30 +1,46 @@
-import Database from "better-sqlite3";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createBabyRepository, migrateBabies } from "./babies";
-import {
-  createRecordRepository,
-  migrateRecords,
-  type RecordRepository
-} from "./records";
+import type { RecordInput } from "@/lib/record-input";
+import { createBabyRepository } from "./babies";
+import { createRecordRepository, type RecordRepository } from "./records";
+import { addFamily, addMember, openTestDatabase } from "./test-database";
 
 const at = (iso: string) => Date.parse(`${iso}:00+09:00`);
 
 let repository: RecordRepository;
+let user: number;
+let outsider: number;
 let baby: number;
 let sibling: number;
 
-beforeEach(() => {
-  const db = new Database(":memory:");
-  migrateBabies(db);
-  migrateRecords(db);
+/** 저장하지 못하면 테스트를 바로 멈춘다. */
+async function create(babyId: number, input: RecordInput): Promise<number> {
+  const id = await repository.create(user, babyId, input);
+  if (id === null) throw new Error("기록하지 못했다");
+  return id;
+}
+
+beforeEach(async () => {
+  const db = await openTestDatabase();
   repository = createRecordRepository(db);
+  const family = await addFamily(db, "콩이");
+  user = await addMember(db, family, "할머니");
+  outsider = (await addFamily(db, "이웃")).adminId;
   const babies = createBabyRepository(db);
-  baby = babies.add({ name: "콩이", birthDate: "2026-10-17" });
-  sibling = babies.add({ name: "팥이", birthDate: "2026-10-17" });
+  await babies.add(user, family.familyId, {
+    name: "콩이",
+    birthDate: "2026-10-17"
+  });
+  await babies.add(user, family.familyId, {
+    name: "팥이",
+    birthDate: "2026-10-17"
+  });
+  const [first, second] = await babies.list(user);
+  baby = first!.id;
+  sibling = second!.id;
 });
 
 describe("기록 저장소", () => {
-  it("네 종류의 기록을 저장한 그대로, 최신순으로 돌려준다", () => {
+  it("네 종류의 기록을 저장한 그대로, 최신순으로 돌려준다", async () => {
     const inputs = [
       {
         kind: "breast",
@@ -41,51 +57,58 @@ describe("기록 저장소", () => {
       { kind: "sleep", startedAt: at("2026-12-29T05:00"), endedAt: null },
       { kind: "diaper", startedAt: at("2026-12-29T07:00"), contents: "both" }
     ] as const;
-    const ids = inputs.map((input) => repository.create(baby, input));
+    const ids: number[] = [];
+    for (const input of inputs) ids.push(await create(baby, input));
 
-    expect(repository.listByDay(baby, "2026-12-29")).toEqual(
+    expect(await repository.listByDay(user, baby, "2026-12-29")).toEqual(
       inputs.map((input, index) => ({ ...input, id: ids[index] })).reverse()
     );
   });
 
-  it("전날부터 이어진 수면은 양쪽 날짜에, 수유는 시작한 날에만 나온다", () => {
-    const sleep = repository.create(baby, {
+  it("전날부터 이어진 수면은 양쪽 날짜에, 수유는 시작한 날에만 나온다", async () => {
+    const sleep = await create(baby, {
       kind: "sleep",
       startedAt: at("2026-12-28T22:00"),
       endedAt: at("2026-12-29T03:00")
     });
-    const feeding = repository.create(baby, {
+    const feeding = await create(baby, {
       kind: "breast",
       startedAt: at("2026-12-28T23:50"),
       endedAt: at("2026-12-29T00:10")
     });
-    const idsOn = (day: string) =>
-      repository.listByDay(baby, day).map((r) => r.id);
+    const idsOn = async (day: string) =>
+      (await repository.listByDay(user, baby, day)).map((r) => r.id);
 
-    expect(idsOn("2026-12-28")).toEqual([feeding, sleep]);
-    expect(idsOn("2026-12-29")).toEqual([sleep]);
-    expect(idsOn("2026-12-30")).toEqual([]);
+    expect(await idsOn("2026-12-28")).toEqual([feeding, sleep]);
+    expect(await idsOn("2026-12-29")).toEqual([sleep]);
+    expect(await idsOn("2026-12-30")).toEqual([]);
   });
 
-  it("진행 중인 기록은 한 번만 끝낼 수 있다", () => {
-    const id = repository.create(baby, {
+  it("진행 중인 기록은 한 번만 끝낼 수 있다", async () => {
+    const id = await create(baby, {
       kind: "sleep",
       startedAt: at("2026-12-29T01:00"),
       endedAt: null
     });
-    expect(repository.listOngoing(baby).map((r) => r.id)).toEqual([id]);
+    expect((await repository.listOngoing(user, baby)).map((r) => r.id)).toEqual(
+      [id]
+    );
 
-    expect(repository.finish(id, at("2026-12-29T02:00"))).toBe(true);
-    expect(repository.finish(id, at("2026-12-29T09:00"))).toBe(false);
+    expect(await repository.finish(user, id, at("2026-12-29T02:00"))).toBe(
+      true
+    );
+    expect(await repository.finish(user, id, at("2026-12-29T09:00"))).toBe(
+      false
+    );
 
-    expect(repository.listOngoing(baby)).toEqual([]);
-    expect(repository.latest(baby).sleep).toMatchObject({
+    expect(await repository.listOngoing(user, baby)).toEqual([]);
+    expect((await repository.latest(user, baby)).sleep).toMatchObject({
       endedAt: at("2026-12-29T02:00")
     });
   });
 
-  it("고치고 지운다", () => {
-    const id = repository.create(baby, {
+  it("고치고 지운다", async () => {
+    const id = await create(baby, {
       kind: "diaper",
       startedAt: at("2026-12-29T01:00"),
       contents: "pee"
@@ -96,45 +119,45 @@ describe("기록 저장소", () => {
       contents: "poop"
     } as const;
 
-    expect(repository.update(id, changed)).toBe(true);
-    expect(repository.listByDay(baby, "2026-12-29")).toEqual([
+    expect(await repository.update(user, id, changed)).toBe(true);
+    expect(await repository.listByDay(user, baby, "2026-12-29")).toEqual([
       { ...changed, id }
     ]);
 
-    repository.remove(id);
-    expect(repository.listByDay(baby, "2026-12-29")).toEqual([]);
-    expect(repository.update(id, changed)).toBe(false);
+    await repository.remove(user, id);
+    expect(await repository.listByDay(user, baby, "2026-12-29")).toEqual([]);
+    expect(await repository.update(user, id, changed)).toBe(false);
   });
 
-  it("마지막 수유는 모유와 분유를 함께 본다", () => {
-    expect(repository.latest(baby)).toEqual({
+  it("마지막 수유는 모유와 분유를 함께 본다", async () => {
+    expect(await repository.latest(user, baby)).toEqual({
       feeding: null,
       sleep: null,
       diaper: null
     });
-    repository.create(baby, {
+    await create(baby, {
       kind: "breast",
       startedAt: at("2026-12-29T01:00"),
       endedAt: null
     });
-    const bottle = repository.create(baby, {
+    const bottle = await create(baby, {
       kind: "bottle",
       startedAt: at("2026-12-29T04:00"),
       endedAt: null,
       milk: "formula",
       amountMl: 100
     });
-    expect(repository.latest(baby).feeding?.id).toBe(bottle);
+    expect((await repository.latest(user, baby)).feeding?.id).toBe(bottle);
   });
 
-  it("다른 아기의 기록과 섞이지 않는다", () => {
+  it("다른 아기의 기록과 섞이지 않는다", async () => {
     const sleep = {
       kind: "sleep",
       startedAt: at("2026-12-29T01:00"),
       endedAt: null
     } as const;
-    const id = repository.create(baby, sleep);
-    const siblingId = repository.create(sibling, {
+    const id = await create(baby, sleep);
+    const siblingId = await create(sibling, {
       ...sleep,
       startedAt: at("2026-12-29T02:00")
     });
@@ -144,12 +167,38 @@ describe("기록 저장소", () => {
       [sibling, siblingId]
     ] as const) {
       const ids = (records: { id: number }[]) => records.map((r) => r.id);
-      expect(ids(repository.listByDay(owner, "2026-12-29"))).toEqual([
+      expect(
+        ids(await repository.listByDay(user, owner, "2026-12-29"))
+      ).toEqual([expected]);
+      expect(ids(await repository.listOngoing(user, owner))).toEqual([
         expected
       ]);
-      expect(ids(repository.listOngoing(owner))).toEqual([expected]);
-      expect(repository.latest(owner).sleep?.id).toBe(expected);
-      expect(repository.count(owner)).toBe(1);
+      expect((await repository.latest(user, owner)).sleep?.id).toBe(expected);
+      expect((await repository.countByBaby(user)).get(owner)).toBe(1);
     }
+  });
+
+  it("다른 가족은 기록을 보거나 바꿀 수 없다", async () => {
+    const sleep = {
+      kind: "sleep",
+      startedAt: at("2026-12-29T01:00"),
+      endedAt: null
+    } as const;
+    const id = await create(baby, sleep);
+
+    expect(await repository.create(outsider, baby, sleep)).toBeNull();
+    expect(await repository.update(outsider, id, sleep)).toBe(false);
+    expect(await repository.finish(outsider, id, sleep.startedAt)).toBe(false);
+    await repository.remove(outsider, id);
+    expect(await repository.listByDay(outsider, baby, "2026-12-29")).toEqual(
+      []
+    );
+    expect(await repository.listOngoing(outsider, baby)).toEqual([]);
+    expect((await repository.latest(outsider, baby)).sleep).toBeNull();
+    expect((await repository.countByBaby(outsider)).size).toBe(0);
+
+    expect(await repository.listByDay(user, baby, "2026-12-29")).toEqual([
+      { ...sleep, id }
+    ]);
   });
 });

@@ -6,11 +6,10 @@ import {
   toDateKey,
   toMonthKey
 } from "../../src/lib/time";
-import { clearData, expect, test } from "./test";
+import { addBabies, expect, test } from "./test";
 
-test.beforeEach(async ({ page, dataDir }) => {
-  await page.goto("/");
-  clearData(dataDir);
+test.beforeEach(async ({ page, db, household }) => {
+  await addBabies(db, household, ["콩이"]);
   await page.goto("/");
 });
 
@@ -213,10 +212,9 @@ test("연결이 끊겨도 입력한 내용을 잃지 않는다", async ({ page, 
 
 test("다른 가족이 남긴 기록이 앱으로 돌아오면 보인다", async ({
   page,
-  browser,
-  baseURL
+  context
 }) => {
-  const otherPhone = await browser.newPage({ baseURL });
+  const otherPhone = await context.newPage();
   await otherPhone.goto("/");
   await openForm(page, "기저귀");
   await page.getByText("대변", { exact: true }).click();

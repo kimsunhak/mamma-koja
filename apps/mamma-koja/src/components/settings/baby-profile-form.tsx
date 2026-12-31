@@ -7,6 +7,7 @@ import {
   MAX_NAME_LENGTH
 } from "@/lib/baby-profile-input";
 import type { ActionResult } from "../action-result";
+import { ErrorMessage } from "../error-message";
 import { useServerAction } from "../use-server-action";
 import { BirthDateField } from "./birth-date-field";
 
@@ -80,14 +81,7 @@ export function BabyProfileForm({
         }}
       />
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded-2xl bg-danger-tint p-4 text-danger text-sm"
-        >
-          {error}
-        </p>
-      )}
+      <ErrorMessage>{error}</ErrorMessage>
       <div>
         <div className="flex gap-2">
           {children}

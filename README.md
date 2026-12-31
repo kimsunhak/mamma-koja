@@ -1,44 +1,45 @@
 # 맘마코자
 
-가족이 함께 쓰는 아기 기록 앱이에요. 모유수유, 분유·유축, 수면, 기저귀를 기록하고 날짜별 합계를 봐요. "설정"에 아기 이름과 생년월일을 넣으면 홈에 태어난 지 며칠째, 몇 개월인지 보여줘요. 아기를 여러 명 추가하면 홈과 "날짜별"에서 아기를 골라 따로 기록해요.
+가족이 함께 쓰는 아기 기록 앱이에요. 모유수유, 분유·유축, 수면, 기저귀를 기록하고 날짜별 합계를 봐요. 아기를 여러 명 추가하면 홈과 "날짜별"에서 아기를 골라 따로 기록해요.
 
-집에 있는 Mac 에서 실행하고, Tailscale(등록한 기기끼리만 연결하는 사설망)로 가족 휴대폰에서 접속해요. 로그인 화면이 없으니 **인터넷에 직접 공개하지 마세요.** 주소를 아는 누구나 기록을 보고 지울 수 있게 돼요.
+카카오로 로그인하고, 초대받은 가족만 기록을 봐요. 앱은 Vercel 에서 실행하고 기록은 Supabase(Postgres)에 저장해요.
 
-## 집 Mac 에 설치하기
+## 인터넷에 올리기
 
-Node.js 22 이상과 Tailscale 이 필요해요.
+카카오와 Vercel 계정이 필요해요. 아래의 `<주소>` 는 Vercel 이 정해 주는 `https://<프로젝트 이름>.vercel.app` 이에요.
 
-1. 이 폴더를 집 Mac 으로 옮겨요. `node_modules` 와 `.next` 폴더는 빼도 돼요. 문서·데스크탑·다운로드 폴더는 macOS 가 접근을 막을 수 있으니 홈 폴더 바로 아래에 두세요.
-2. 옮긴 폴더에서 설치해요. Mac 에 로그인하면 앱이 저절로 켜져요.
+1. **Vercel 프로젝트**: 이 GitHub 저장소를 가져오고 Root Directory 를 `apps/mamma-koja` 로 정해요. 환경 변수가 아직 없어서 첫 배포에서는 로그인할 수 없어요.
+2. **데이터베이스**: Vercel 의 [Supabase](https://vercel.com/marketplace/supabase) 에서 무료 데이터베이스를 서울(`ap-northeast-2`)에 만들고 이 프로젝트의 Production 에 연결해요. 지역은 나중에 바꿀 수 없어요. 연결할 때 Connection Name 은 비워 둬요. 넣으면 환경 변수 이름이 바뀌어요. 앱은 `POSTGRES_URL` 이라는 이름만 읽어요.
+3. **카카오 디벨로퍼스**: 앱을 만들고 아래처럼 설정해요. 메뉴 위치는 [카카오 로그인 설정 문서](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite)에서 확인해요.
+   - [비즈 앱](https://developers.kakao.com/docs/latest/ko/app-setting/app)으로 전환해요. 이메일을 받으려면 필요해요. 사업자등록번호가 없으면 개인 개발자 비즈 앱으로 전환해요.
+   - 카카오 로그인과 OpenID Connect 를 켜요.
+   - 동의항목에서 닉네임과 카카오계정 이메일을 필수 동의로 설정해요.
+   - REST API 키의 리다이렉트 URI 에 `<주소>/api/auth/kakao/callback` 을 넣어요.
+   - REST API 키와 클라이언트 시크릿을 Vercel 프로젝트의 Production 환경 변수 `KAKAO_REST_API_KEY` 와 `KAKAO_CLIENT_SECRET` 에, 앱 주소를 `APP_ORIGIN=<주소>` 로 넣고 다시 배포해요.
+4. **첫 가족 만들기**: 이 저장소에서 `apps/mamma-koja/.env.production.local` 파일을 만들고 Vercel 환경 변수에 있는 값을 `POSTGRES_URL="<값>"` 으로, 앱 주소를 `APP_ORIGIN=<주소>` 로 적어요. 이 파일은 git 에 올라가지 않아요. 아래 명령은 테이블을 만들고 링크를 보여줘요. 그 링크를 열고 로그인하면 첫 가족을 만들고 앱 관리자가 돼요.
 
    ```sh
-   sh scripts/install-mac.sh
+   pnpm --filter @mamma-koja/mamma-koja invite:first-family
    ```
 
-3. 가족 기기에서 접속할 주소를 만들어요. `https://` 로 시작하는 주소가 나와요.
+5. **기존 기록 옮기기**: 집 Mac 에서 쓰던 `data/mamma-koja.db` 가 있으면 가족을 만든 뒤, 아기를 추가하기 전에 실행해요. 원본은 바뀌지 않아요.
 
    ```sh
-   tailscale serve --bg 3210
+   pnpm --filter @mamma-koja/mamma-koja import:local-records
    ```
 
-4. 시스템 설정에서 Mac 의 자동 잠자기를 꺼요. 잠자는 동안에는 접속할 수 없어요.
-5. 가족 휴대폰에 Tailscale 을 설치하고 같은 사설망에 연결해요. 3번 주소를 열고 "홈 화면에 추가"를 누르면 앱처럼 쓸 수 있어요.
+## 가족 초대하기
 
-Mac 을 다시 켠 뒤에는 한 번 로그인해야 앱이 켜져요.
+- **우리 가족**: 가족 관리자가 "설정"에서 "가족 초대 링크 만들기"를 눌러 보내요. 7일 동안 여러 명이 쓸 수 있어요.
+- **다른 가족**: 앱 관리자가 "설정"에서 "새 가족 링크 만들기"를 눌러 보내요. 받은 사람은 자기 가족을 따로 만들고, 서로의 기록은 볼 수 없어요.
+- 가족 관리자는 구성원을 관리자로 바꾸거나 내보내고, 아기를 지울 수 있어요. 기록은 모두 남기고 고칠 수 있어요.
 
-새 버전을 받으면 2번 명령을 다시 실행해요. 기록은 그대로 남아요.
+휴대폰에서 "홈 화면에 추가"를 누르면 앱처럼 쓸 수 있어요.
 
 ## 기록 보관
 
-- 기록은 `data/mamma-koja.db` 파일 하나에 있어요. 다른 서버로 옮길 때 앱을 끄고 이 파일을 복사해요.
-- 매일 새벽 4시에 `data/backups` 로 복사하고 최근 30개를 남겨요. 바로 백업하려면 `npx pnpm@10.33.0 backup` 을 실행해요.
-- 백업도 같은 Mac 에 있어요. Mac 이 고장 나면 함께 사라지니 가끔 다른 곳에 복사해 두세요.
-
-자동 실행을 끄려면 아래 명령을 실행해요. 기록은 지워지지 않아요.
-
-```sh
-for name in server backup; do launchctl bootout "gui/$(id -u)/com.mamma-koja.$name"; rm "$HOME/Library/LaunchAgents/com.mamma-koja.$name.plist"; done
-```
+- 기록은 Supabase 에만 있고 백업은 없어요. 앱에서 지운 아기와 기록은 되돌릴 수 없어요.
+- 무료 프로젝트는 일주일 동안 거의 쓰지 않으면 멈춰요. 기록은 남아 있으니 Supabase 화면에서 다시 켜면 돼요.
 
 ## 개발
 
@@ -47,7 +48,7 @@ for name in server backup; do launchctl bootout "gui/$(id -u)/com.mamma-koja.$na
 | 명령                                | 하는 일                                                                                                                      |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm install`                      | 의존성 설치                                                                                                                  |
-| `pnpm dev`                          | 개발 서버를 `http://127.0.0.1:3210` 에서 실행                                                                                |
+| `pnpm dev`                          | 개발 서버를 `http://127.0.0.1:3210` 에서, 개발용 데이터베이스를 3220 포트에서 실행                                           |
 | `pnpm build` / `pnpm start`         | 운영용으로 빌드 / 빌드한 앱을 `http://127.0.0.1:3210` 에서 실행                                                              |
 | `pnpm lint`                         | 코드 규칙 검사                                                                                                               |
 | `pnpm format` / `pnpm format:check` | 포맷 자동 수정 / 검사                                                                                                        |

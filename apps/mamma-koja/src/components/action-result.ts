@@ -1,1 +1,2 @@
-export type ActionResult = { ok: true } | { ok: false; message: string };
+export type ActionFailure = { ok: false; message: string };
+export type ActionResult = { ok: true } | ActionFailure;

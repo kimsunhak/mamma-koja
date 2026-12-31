@@ -8,9 +8,17 @@
 public-hoist-pattern[]=next
 ```
 
-## `Could not locate the bindings file` (better-sqlite3)
+## `환경 변수 ... 이 없어요.`
 
-데이터베이스 모듈의 설치 스크립트가 실행되지 않았거나, 설치한 뒤 Node 버전을 바꿨을 때 나요. `pnpm-workspace.yaml`의 `onlyBuiltDependencies`에 `better-sqlite3`가 있는지 확인하고 `pnpm rebuild better-sqlite3`를 실행해요.
+Vercel 프로젝트의 환경 변수가 비어 있거나, 값을 넣은 뒤 다시 배포하지 않았을 때 나요. 내 컴퓨터에서는 `apps/mamma-koja/.env.example`을 `.env.local`로 복사해 채워요.
+
+## `relation "..." does not exist`
+
+데이터베이스에 테이블이 없어요. README의 "첫 가족 만들기" 명령을 실행했는지, 그때 쓴 `POSTGRES_URL`이 Vercel의 값과 같은지 확인해요.
+
+## 카카오 로그인 화면에서 `KOE006`이 나올 때
+
+카카오에 등록한 리다이렉트 URI가 앱이 보내는 주소와 달라요. `https://<앱 주소>/api/auth/kakao/callback`과 글자 하나까지 같은지 확인해요.
 
 ## Tailwind 클래스가 화면에 적용되지 않을 때
 

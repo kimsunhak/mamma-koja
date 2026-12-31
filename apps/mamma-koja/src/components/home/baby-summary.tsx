@@ -10,7 +10,14 @@ export function BabySummary({
   selection: BabySelection;
   today: string;
 }) {
-  const { babies, selected } = selection;
+  const { babies, families, selected } = selection;
+  if (families.length === 0) {
+    return (
+      <p className="mt-3 mr-24">
+        들어간 가족이 없어요. 가족에게 초대 링크를 받아 주세요.
+      </p>
+    );
+  }
   if (!selected) {
     return (
       <Link
@@ -27,7 +34,7 @@ export function BabySummary({
     return (
       <div className="mt-3 mr-24">
         <BabySelect
-          babies={babies}
+          selection={selection}
           selectedId={selected.id}
           className="bg-sky-tile"
         />

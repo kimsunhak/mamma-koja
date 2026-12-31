@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { formatDate, shiftMonthKey, toDateKey } from "../../src/lib/time";
-import { clearData, expect, test } from "./test";
+import { expect, test } from "./test";
 
-test.beforeEach(async ({ page, dataDir }) => {
-  await page.goto("/");
-  clearData(dataDir);
+test.beforeEach(async ({ page, household }) => {
+  expect(household.familyId).toBeTruthy();
   await page.goto("/");
 });
 

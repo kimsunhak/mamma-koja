@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "turbo dev",
@@ -13,7 +13,6 @@
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "test:e2e": "pnpm --filter @mamma-koja/mamma-koja test:e2e",
-    "backup": "pnpm --filter @mamma-koja/mamma-koja backup",
     "clean": "turbo clean && rm -rf node_modules",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

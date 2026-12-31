@@ -1,92 +1,73 @@
-import type Database from "better-sqlite3";
-import type { Baby, BabyProfile, RecordOwner } from "./baby-types";
+import type { Pool } from "pg";
+import type { Baby, BabyProfile } from "./baby-types";
+import { inTransaction } from "./open-database";
 
-type Row = { id: number; name: string; birth_date: string };
-
+/** 모든 함수는 보는 사람이 속한 가족의 아기만 다룬다. */
 export type BabyRepository = {
-  /** 추가한 순서 */
-  list(): Baby[];
-  /** 첫 아기라면 아기 정보 없이 남긴 기록의 주인이 된다. */
-  add(profile: BabyProfile): number;
-  /** 대상이 이미 삭제되어 고칠 것이 없으면 false */
-  update(id: number, profile: BabyProfile): boolean;
-  /** 기록도 함께 지운다. 마지막 한 명이라 지우지 않았으면 false */
-  remove(id: number): boolean;
-  /** 아기 목록이 그사이 바뀌어 이 주인으로 기록하면 안 되면 false */
-  canRecord(owner: RecordOwner): boolean;
+  /** 가족에 들어온 순서, 그 안에서 추가한 순서 */
+  list(userId: number): Promise<Baby[]>;
+  /** 그 가족의 구성원이 아니면 false */
+  add(userId: number, familyId: string, profile: BabyProfile): Promise<boolean>;
+  /** 고칠 아기가 없으면 false */
+  update(userId: number, id: number, profile: BabyProfile): Promise<boolean>;
+  /** 기록도 함께 지운다. 관리자가 아니거나 가족의 마지막 아기면 false */
+  remove(userId: number, id: number): Promise<boolean>;
 };
 
-function hasTable(db: Database.Database, name: string): boolean {
-  return (
-    db
-      .prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?")
-      .get(name) !== undefined
-  );
-}
-
-/** `records` 가 이 테이블을 참조하므로 먼저 실행한다. */
-export function migrateBabies(db: Database.Database): void {
-  db.transaction(() => {
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS babies (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL CHECK (name <> ''),
-        birth_date TEXT NOT NULL
-      ) STRICT;
-    `);
-    // 아기를 한 명만 저장하던 테이블이다. 남겨 두면 지운 아기가 다시 생긴다.
-    if (hasTable(db, "baby_profile")) {
-      db.exec(`
-        INSERT INTO babies (name, birth_date)
-        SELECT name, birth_date FROM baby_profile;
-        DROP TABLE baby_profile;
-      `);
-    }
-  }).immediate();
-}
-
-export function createBabyRepository(db: Database.Database): BabyRepository {
-  const list = db.prepare<[], Row>(
-    "SELECT id, name, birth_date FROM babies ORDER BY id"
-  );
-  const insert = db.prepare<BabyProfile>(
-    "INSERT INTO babies (name, birth_date) VALUES (@name, @birthDate)"
-  );
-  const adoptRecords = db.prepare<[number]>(
-    "UPDATE records SET baby_id = ? WHERE baby_id IS NULL"
-  );
-  const update = db.prepare<Baby>(
-    "UPDATE babies SET name = @name, birth_date = @birthDate WHERE id = @id"
-  );
-  const remove = db.prepare<[number]>("DELETE FROM babies WHERE id = ?");
-
-  const listBabies = () =>
-    list.all().map((row) => ({
-      id: row.id,
-      name: row.name,
-      birthDate: row.birth_date
-    }));
-
+export function createBabyRepository(db: Pool): BabyRepository {
   return {
-    list: listBabies,
-    add: db.transaction((profile: BabyProfile) => {
-      const id = Number(insert.run(profile).lastInsertRowid);
-      adoptRecords.run(id);
-      return id;
-    }),
-    update: (id, profile) => update.run({ ...profile, id }).changes === 1,
-    remove: db.transaction((id: number) => {
-      const babies = listBabies();
-      const isLastBaby = babies.length === 1 && babies[0]?.id === id;
-      if (isLastBaby) return false;
-      remove.run(id);
-      return true;
-    }),
-    canRecord: (owner) => {
-      const babies = listBabies();
-      return owner === null
-        ? babies.length === 0
-        : babies.some((baby) => baby.id === owner);
+    async list(userId) {
+      const { rows } = await db.query<Baby>(
+        `SELECT b.id, b.family_id AS "familyId", b.name, b.birth_date AS "birthDate"
+         FROM babies b JOIN members m ON m.family_id = b.family_id
+         WHERE m.user_id = $1 ORDER BY m.id, b.id`,
+        [userId]
+      );
+      return rows;
+    },
+    async add(userId, familyId, { name, birthDate }) {
+      const { rowCount } = await db.query(
+        `INSERT INTO babies (family_id, name, birth_date)
+         SELECT family_id, $1, $2 FROM members
+         WHERE family_id = $3 AND user_id = $4`,
+        [name, birthDate, familyId, userId]
+      );
+      return rowCount === 1;
+    },
+    async update(userId, id, { name, birthDate }) {
+      const { rowCount } = await db.query(
+        `UPDATE babies SET name = $1, birth_date = $2
+         WHERE id = $3 AND family_id IN (
+           SELECT family_id FROM members WHERE user_id = $4
+         )`,
+        [name, birthDate, id, userId]
+      );
+      return rowCount === 1;
+    },
+    remove(userId, id) {
+      return inTransaction(db, async (transaction) => {
+        // 두 아기를 동시에 지우면 마지막 아기까지 지울 수 있어 가족별로 하나씩 한다.
+        await transaction.query(
+          `SELECT 1 FROM families
+           WHERE id = (SELECT family_id FROM babies WHERE id = $1) FOR UPDATE`,
+          [id]
+        );
+        const { rowCount } = await transaction.query(
+          `DELETE FROM babies
+           WHERE id = $1
+             AND family_id IN (
+               SELECT family_id FROM members
+               WHERE user_id = $2 AND role = 'admin'
+             )
+             AND EXISTS (
+               SELECT 1 FROM babies sibling
+               WHERE sibling.family_id = babies.family_id
+                 AND sibling.id <> babies.id
+             )`,
+          [id, userId]
+        );
+        return rowCount === 1;
+      });
     }
   };
 }

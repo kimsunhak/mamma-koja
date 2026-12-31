@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { SERVERS } from "./tests/e2e/servers";
+import { KAKAO_CLIENT_ID, KAKAO_URL, SERVERS } from "./tests/e2e/servers";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -14,9 +14,24 @@ export default defineConfig({
     timezoneId: "America/New_York",
     trace: "retain-on-failure"
   },
-  webServer: SERVERS.map(({ port, url, dataDir }) => ({
-    command: `pnpm exec next start -H 127.0.0.1 -p ${port}`,
-    url,
-    env: { MAMMA_KOJA_DATA_DIR: dataDir }
-  }))
+  webServer: [
+    { command: "pnpm exec tsx tests/e2e/kakao-stub.ts", url: KAKAO_URL },
+    ...SERVERS.map(({ databasePort }) => ({
+      command: `pnpm exec tsx scripts/local-database.ts ${databasePort}`,
+      port: databasePort
+    })),
+    ...SERVERS.map(({ port, url, databaseUrl }) => ({
+      command: `pnpm exec next start -H 127.0.0.1 -p ${port}`,
+      url: `${url}/login`,
+      env: {
+        APP_ORIGIN: url,
+        KAKAO_ISSUER: KAKAO_URL,
+        KAKAO_REST_API_KEY: KAKAO_CLIENT_ID,
+        KAKAO_CLIENT_SECRET: "e2e-secret",
+        // 개발자의 셸에 실제 데이터베이스 주소가 있어도 테스트가 닿지 않게 한다.
+        POSTGRES_URL: databaseUrl,
+        VERCEL: ""
+      }
+    }))
+  ]
 });
