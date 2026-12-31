@@ -11,8 +11,8 @@ import { MemberDescriptionForm } from "./member-description-form";
 
 const ROLE_LABEL = { admin: "관리자", member: "구성원" } as const;
 
-const smallButton =
-  "h-11 rounded-xl px-3 font-bold text-sm disabled:opacity-60";
+const actionButton =
+  "h-11 whitespace-nowrap rounded-xl font-bold text-sm disabled:opacity-60";
 
 export function FamilyMembers({
   family,
@@ -83,24 +83,35 @@ function MemberRow({
   }
 
   return (
-    <li className="space-y-3 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="wrap-anywhere font-bold">
-            {member.nickname}
-            {isViewer && " (나)"}
-          </p>
-          <p className="mt-1 wrap-anywhere text-muted text-sm">
-            {member.description && `${member.description} · `}
-            {ROLE_LABEL[member.role]}
-          </p>
-        </div>
+    <li className="flex flex-col gap-3 p-4">
+      <div>
+        <p className="wrap-anywhere font-bold">
+          {member.nickname}
+          {isViewer && " (나)"}
+        </p>
+        <p className="mt-1 wrap-anywhere text-muted text-sm">
+          {member.description && `${member.description} · `}
+          {ROLE_LABEL[member.role]}
+        </p>
+      </div>
+      {/* 가장 긴 "구성원으로 변경"이 좁은 휴대폰에서도 한 줄에 들어가는 비율이다. */}
+      <div className="grid grid-cols-[3fr_4fr_3fr] gap-2 empty:hidden">
+        {canDescribe && (
+          <button
+            type="button"
+            disabled={describing}
+            className={`${actionButton} bg-accent-tint text-accent`}
+            onClick={() => setDescribing(true)}
+          >
+            {member.description ? "설명 고치기" : "설명 쓰기"}
+          </button>
+        )}
         {canManage && (
-          <div className="flex gap-2">
+          <>
             <button
               type="button"
               disabled={pending}
-              className={`${smallButton} bg-page text-muted`}
+              className={`${actionButton} bg-page text-muted`}
               onClick={() =>
                 run(() => changeRole(familyId, member.userId, nextRole))
               }
@@ -109,23 +120,14 @@ function MemberRow({
             </button>
             <button
               type="button"
-              className={`${smallButton} bg-danger-tint text-danger`}
+              className={`${actionButton} bg-danger-tint text-danger`}
               onClick={() => setConfirming(true)}
             >
               내보내기
             </button>
-          </div>
+          </>
         )}
       </div>
-      {canDescribe && !describing && (
-        <button
-          type="button"
-          className={`${smallButton} bg-accent-tint text-accent`}
-          onClick={() => setDescribing(true)}
-        >
-          {member.description ? "설명 고치기" : "설명 쓰기"}
-        </button>
-      )}
       {describing && (
         <MemberDescriptionForm
           familyId={familyId}
