@@ -9,7 +9,7 @@ import { createBabyRepository } from "../../src/lib/api/babies";
 import { createFamilyRepository } from "../../src/lib/api/families";
 import { openDatabase } from "../../src/lib/api/open-database";
 import { createUserRepository } from "../../src/lib/api/users";
-import { emptyDatabase } from "../local-postgres";
+import { emptyDatabase } from "../empty-database";
 import { SERVERS } from "./servers";
 
 export { expect } from "@playwright/test";

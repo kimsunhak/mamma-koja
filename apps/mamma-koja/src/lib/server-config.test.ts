@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { appOrigin, databaseUrl } from "./server-config";
+import { appOrigin, databaseUrl, migrationDatabaseUrl } from "./server-config";
 
 beforeEach(() => {
   for (const name of [
@@ -21,6 +21,15 @@ it("Vercel 에서 데이터베이스 주소가 없으면 개발용으로 대신�
 
 it("내 컴퓨터에서는 개발용 데이터베이스를 쓴다", () => {
   expect(new URL(databaseUrl()).hostname).toBe("127.0.0.1");
+});
+
+it("데이터베이스를 바꿀 때는 연결이 유지되는 주소를 쓴다", () => {
+  vi.stubEnv("POSTGRES_URL", "postgres://a:b%40c@pooler.example.com:6543/db");
+  expect(migrationDatabaseUrl()).toBe(
+    "postgres://a:b%40c@pooler.example.com:5432/db"
+  );
+  vi.stubEnv("POSTGRES_URL", undefined);
+  expect(migrationDatabaseUrl()).toBe(databaseUrl());
 });
 
 it("Vercel 에서는 배포된 주소를 쓰고, 주소를 모르면 실패한다", () => {

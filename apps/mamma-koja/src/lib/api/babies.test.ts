@@ -33,7 +33,12 @@ async function addBabies() {
 describe("아기 저장소", () => {
   it("같은 가족은 추가한 순서대로 보고, 다른 가족은 보지 못한다", async () => {
     const { kong, pat } = await addBabies();
-    expect(kong).toEqual({ ...KONG, id: kong.id, familyId: family.familyId });
+    expect(kong).toEqual({
+      ...KONG,
+      id: kong.id,
+      familyId: family.familyId,
+      photoId: null
+    });
     expect(await babies.list(grandma)).toEqual([kong, pat]);
     expect(await babies.list(outsider)).toEqual([]);
   });

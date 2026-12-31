@@ -29,3 +29,13 @@ export function databaseUrl(): string {
   if (process.env.VERCEL) return required("POSTGRES_URL");
   return process.env.POSTGRES_URL || LOCAL_DATABASE_URL;
 }
+
+const SUPABASE_TRANSACTION_PORT = "6543";
+const SUPABASE_SESSION_PORT = "5432";
+
+/** 트랜잭션마다 연결이 바뀌는 주소에서는 겹친 배포를 막는 잠금이 풀리지 않을 수 있다. */
+export function migrationDatabaseUrl(): string {
+  const url = new URL(databaseUrl());
+  if (url.port === SUPABASE_TRANSACTION_PORT) url.port = SUPABASE_SESSION_PORT;
+  return url.href;
+}

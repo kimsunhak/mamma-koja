@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { BabyWithRecordCount } from "@/lib/api/baby-types";
+import { BabyPhotoField } from "./baby-photo-field";
 import { addBaby, updateBaby } from "./baby-profile-actions";
 import { BabyProfileForm } from "./baby-profile-form";
 import { RemoveBabyButton } from "./remove-baby-button";
@@ -30,6 +31,7 @@ export function BabySettings({
           profile={baby}
           today={today}
           save={(input) => updateBaby(baby.id, input)}
+          photo={<BabyPhotoField baby={baby} />}
         >
           {canRemove && babies.length > 1 && <RemoveBabyButton baby={baby} />}
         </BabyProfileForm>

@@ -17,8 +17,9 @@ pnpm workspace와 Turborepo로 앱과 공유 패키지를 나눠요.
 | `src/components/<기능>/` | 한 기능의 컴포넌트, 서버 액션(`*-actions.ts`), 훅(`use-*.ts`). 여러 기능이 함께 쓰는 것은 `src/components` 바로 아래에 둬요 |
 | `src/lib/api`            | 데이터베이스 접근. 연결, 조회·저장 함수, 타입(`*-types.ts`), 페이지 데이터(`*-data.ts`)                                     |
 | `src/lib`                | 입력 검증, 표시 문구, 합계, 시간 계산 같은 순수 함수                                                                        |
+| `migrations`             | 데이터베이스를 바꾸는 SQL 파일                                                                                              |
 | `tests/e2e`              | 브라우저 테스트                                                                                                             |
-| `scripts`                | 개발용 데이터베이스 켜기, 첫 가족 링크 만들기, 기존 기록 옮기기                                                             |
+| `scripts`                | 개발용 데이터베이스 켜기, 운영 데이터베이스 바꾸기, 첫 가족 링크 만들기, 기존 기록 옮기기                                   |
 
 단위 테스트는 대상 파일 옆에 `*.test.ts`로 둬요.
 
@@ -26,9 +27,9 @@ pnpm workspace와 Turborepo로 앱과 공유 패키지를 나눠요.
 
 `POSTGRES_URL`이 있으면 그 주소에 저장하고, 없으면 `pnpm dev`가 함께 켜는 개발용 데이터베이스를 써요. 개발용 기록은 저장소 루트의 `data/development/`에 남아요. Vercel에서는 주소가 없으면 오류를 내요.
 
-- **테이블**: 앱은 테이블을 만들지 않아요. `invite:first-family` 명령이 처음에 만들어요. 개발용과 테스트용은 켤 때 만들어요.
+- **테이블**: 앱은 테이블을 만들지 않아요. `migrations/`의 SQL 파일을 번호 순서로 한 번씩 실행해 만들어요. 운영은 Vercel이 배포할 때, 개발용과 테스트용은 켤 때 실행해요. 실행한 파일은 `migrations.applied` 테이블에 남아요.
 - **개발용과 테스트용**: 설치가 필요 없는 PGlite(Postgres)를 써요. 요청을 하나씩 처리하므로 동시에 저장할 때의 문제는 드러나지 않아요.
-- **공개 API 차단**: Supabase는 테이블을 인터넷에서 부르는 API로도 열어요. 새 테이블을 추가하면 `schema.ts`의 Row Level Security 목록에도 넣어요.
+- **공개 API 차단**: Supabase는 테이블을 인터넷에서 부르는 API로도 열어요. 새 테이블을 추가하는 SQL 파일에서 Row Level Security도 켜요.
 
 ## 로그인과 권한
 
