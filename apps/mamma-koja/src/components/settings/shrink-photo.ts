@@ -1,4 +1,5 @@
-const PHOTO_PX = 512;
+/** 휴대폰 화면 가득 크게 봐도 흐리지 않은 크기 */
+const PHOTO_PX = 1024;
 const JPEG_QUALITY = 0.85;
 
 /**
