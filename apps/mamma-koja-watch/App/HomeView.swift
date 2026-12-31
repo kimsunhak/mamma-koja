@@ -2,9 +2,8 @@ import MammaKojaCore
 import SwiftUI
 
 struct HomeView: View {
-  /// 워치에서 새로 남길 수 있는 기록. 유축은 휴대폰에서만 남긴다.
   private static let recordableKinds: [RecordKind] = [
-    .breast, .formula, .expressed, .sleep, .diaper,
+    .breast, .formula, .expressed, .pumping, .sleep, .diaper,
   ]
   private static let elapsedTickSeconds: TimeInterval = 10
 
@@ -77,6 +76,12 @@ struct HomeView: View {
             kind, babyId: selected.babyId, lastAmountMl: selected.latest.feeding?.amountMl)
         }
       }
+    }
+    .padding(.top, 4)
+    NavigationLink {
+      DayView(model: model, babyId: selected.babyId)
+    } label: {
+      Label("기록 보기", systemImage: "list.bullet")
     }
     .padding(.top, 4)
   }

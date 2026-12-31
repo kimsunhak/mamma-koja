@@ -65,13 +65,27 @@ public struct BabyRecord: Decodable, Identifiable, Equatable, Sendable {
     if let contents { return "\(kind.label) \(contents.label)" }
     return kind.label
   }
+
+  /// 보고 있는 날과 다른 날의 시각에는 날짜를 붙인다.
+  public func time(viewedOn day: Date) -> String {
+    let start = Date(epochMs: startedAt)
+    let startClock = KoreanTime.clock(start, now: day)
+    guard let endedAt else {
+      let isOngoing = kind != .diaper && kind != .pumping
+      return isOngoing ? "\(startClock)부터" : startClock
+    }
+    let end = Date(epochMs: endedAt)
+    return
+      "\(startClock) ~ \(KoreanTime.clock(end, now: day)) (\(KoreanTime.elapsed(since: start, now: end)))"
+  }
 }
 
-/// 워치에서 새로 남기는 기록. 수유와 수면은 진행 중으로 시작한다.
+/// 워치에서 새로 남기는 기록. 수유와 수면은 진행 중으로 시작하고, 유축과 기저귀는 바로 끝난다.
 public enum NewRecord: Equatable, Sendable {
   case breast
   case expressed(amountMl: Int)
   case formula(amountMl: Int)
+  case pumping(amountMl: Int)
   case sleep
   case diaper(DiaperContents)
 
@@ -80,6 +94,7 @@ public enum NewRecord: Equatable, Sendable {
     case .breast: .breast
     case .expressed: .expressed
     case .formula: .formula
+    case .pumping: .pumping
     case .sleep: .sleep
     case .diaper: .diaper
     }
@@ -107,6 +122,8 @@ struct CreateRecordBody: Encodable {
         try container.encodeNil(forKey: .endedAt)
       case .expressed(let amountMl), .formula(let amountMl):
         try container.encodeNil(forKey: .endedAt)
+        try container.encode(amountMl, forKey: .amountMl)
+      case .pumping(let amountMl):
         try container.encode(amountMl, forKey: .amountMl)
       case .diaper(let contents):
         try container.encode(contents, forKey: .contents)

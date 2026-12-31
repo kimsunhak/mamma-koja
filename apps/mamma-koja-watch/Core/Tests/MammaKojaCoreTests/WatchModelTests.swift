@@ -110,6 +110,21 @@ struct WatchModelTests {
     #expect(server.statusRequests.last?.babyId == 2)
   }
 
+  @Test("하루 기록을 가져오고, 못 가져오면 이유를 알려준다")
+  func loadsDay() async {
+    let model = await connectedModel()
+    let today = WatchDay(
+      date: "2026-12-31", previousDate: "2026-12-30", nextDate: nil, records: [])
+    server.day = .success(today)
+    #expect(await model.day(babyId: 1, date: nil) == .loaded(today))
+    server.day = .failure(.unreachable)
+    #expect(await model.day(babyId: 1, date: nil) == .failed(message: "서버에 연결하지 못했어요."))
+    server.day = .failure(.notConnected)
+    #expect(
+      await model.day(babyId: 1, date: nil) == .failed(message: "휴대폰과 다시 연결해 주세요."))
+    #expect(model.phase == .pairing(code: "004210"))
+  }
+
   @Test("저장하면 새 상태를 가져온다")
   func saves() async {
     let model = await connectedModel()

@@ -42,3 +42,20 @@ public struct WatchStatus: Decodable, Equatable, Sendable {
     self.selected = selected
   }
 }
+
+/// 날짜는 `YYYY-MM-DD` 다.
+public struct WatchDay: Decodable, Equatable, Sendable {
+  public let date: String
+  public let previousDate: String
+  /// 오늘이면 없다.
+  public let nextDate: String?
+  /// 최근 기록이 앞에 온다.
+  public let records: [BabyRecord]
+
+  public init(date: String, previousDate: String, nextDate: String?, records: [BabyRecord]) {
+    self.date = date
+    self.previousDate = previousDate
+    self.nextDate = nextDate
+    self.records = records
+  }
+}

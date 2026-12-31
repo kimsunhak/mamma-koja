@@ -23,6 +23,8 @@ public struct Pairing: Codable, Equatable, Sendable {
 public protocol WatchServer: Sendable {
   func startPairing() async throws(WatchServerError) -> (token: String, pairing: Pairing)
   func status(token: String, babyId: Int?) async throws(WatchServerError) -> WatchStatus
+  /// 날짜가 없으면 오늘이다.
+  func day(token: String, babyId: Int, date: String?) async throws(WatchServerError) -> WatchDay
   func perform(_ action: WatchAction, token: String) async throws(WatchServerError)
 }
 
@@ -60,6 +62,14 @@ public struct HTTPWatchServer: WatchServer {
   public func status(token: String, babyId: Int?) async throws(WatchServerError) -> WatchStatus {
     let query = babyId.map { [URLQueryItem(name: "babyId", value: String($0))] } ?? []
     return try decode(try await send("GET", "status", query: query, token: token))
+  }
+
+  public func day(token: String, babyId: Int, date: String?) async throws(WatchServerError)
+    -> WatchDay
+  {
+    var query = [URLQueryItem(name: "babyId", value: String(babyId))]
+    if let date { query.append(URLQueryItem(name: "date", value: date)) }
+    return try decode(try await send("GET", "records", query: query, token: token))
   }
 
   public func perform(_ action: WatchAction, token: String) async throws(WatchServerError) {

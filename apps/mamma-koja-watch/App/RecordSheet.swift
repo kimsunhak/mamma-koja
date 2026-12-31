@@ -29,6 +29,10 @@ struct RecordSheet: View {
     case failed(message: String, retry: WatchAction?)
   }
 
+  /// 서버가 받는 한도
+  private static let maxEatenMl = 500
+  private static let maxPumpedMl = 1000
+
   let draft: RecordDraft
   let model: WatchModel
 
@@ -70,8 +74,14 @@ struct RecordSheet: View {
     case .start(let kind, let babyId, let lastAmountMl):
       if kind == .breast {
         SaveButton("먹기 시작", kind: kind) { create(.breast, babyId: babyId) }
+      } else if kind == .pumping {
+        AmountForm(kind: kind, initialMl: nil, maxMl: Self.maxPumpedMl, saveLabel: "저장") {
+          create(.pumping(amountMl: $0), babyId: babyId)
+        }
       } else {
-        AmountForm(kind: kind, initialMl: lastAmountMl, saveLabel: "먹기 시작") { amountMl in
+        AmountForm(
+          kind: kind, initialMl: lastAmountMl, maxMl: Self.maxEatenMl, saveLabel: "먹기 시작"
+        ) { amountMl in
           create(
             kind == .formula ? .formula(amountMl: amountMl) : .expressed(amountMl: amountMl),
             babyId: babyId)
@@ -79,7 +89,9 @@ struct RecordSheet: View {
       }
     case .finish(let record):
       if let amountMl = record.amountMl {
-        AmountForm(kind: record.kind, initialMl: amountMl, saveLabel: "다 먹었어요") {
+        AmountForm(
+          kind: record.kind, initialMl: amountMl, maxMl: Self.maxEatenMl, saveLabel: "다 먹었어요"
+        ) {
           save(.finish(recordId: record.id, amountMl: $0))
         }
       } else {
@@ -109,16 +121,15 @@ struct RecordSheet: View {
   }
 }
 
-/// 디지털 크라운이나 버튼으로 먹은 양을 고른다.
+/// 디지털 크라운이나 버튼으로 양을 고른다.
 private struct AmountForm: View {
   private static let defaultMl = 120
   private static let stepMl = 5
-  /// 서버가 받는 먹은 양의 한도
-  private static let maxMl = 500
   /// 크라운의 감도는 세 단계뿐이라 1ml 를 여러 눈금으로 나눠 속도를 맞춘다. 한 바퀴에 60ml 쯤 바뀐다.
   private static let ticksPerMl = 4.0
 
   let kind: RecordKind
+  let maxMl: Int
   let saveLabel: String
   let onSave: (Int) -> Void
 
@@ -127,9 +138,11 @@ private struct AmountForm: View {
   @FocusState private var isCrownFocused: Bool
 
   init(
-    kind: RecordKind, initialMl: Int?, saveLabel: String, onSave: @escaping (Int) -> Void
+    kind: RecordKind, initialMl: Int?, maxMl: Int, saveLabel: String,
+    onSave: @escaping (Int) -> Void
   ) {
     self.kind = kind
+    self.maxMl = maxMl
     self.saveLabel = saveLabel
     self.onSave = onSave
     self.initialMl = initialMl ?? Self.defaultMl
@@ -156,7 +169,7 @@ private struct AmountForm: View {
         .focusable()
         .focused($isCrownFocused)
         .digitalCrownRotation(
-          $ticks, from: Self.ticks(Self.stepMl), through: Self.ticks(Self.maxMl),
+          $ticks, from: Self.ticks(Self.stepMl), through: Self.ticks(maxMl),
           sensitivity: .high, isHapticFeedbackEnabled: false
         )
         .sensoryFeedback(.selection, trigger: amountMl)
@@ -171,7 +184,7 @@ private struct AmountForm: View {
 
   private func stepButton(_ symbol: String, label: String, change: Int) -> some View {
     Button {
-      ticks = Self.ticks(min(max(amountMl + change, Self.stepMl), Self.maxMl))
+      ticks = Self.ticks(min(max(amountMl + change, Self.stepMl), maxMl))
     } label: {
       Image(systemName: symbol)
         .font(.body.bold())

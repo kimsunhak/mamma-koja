@@ -6,6 +6,7 @@ import Foundation
 final class FakeServer: WatchServer, @unchecked Sendable {
   var pairing: Result<(token: String, pairing: Pairing), WatchServerError> = .failure(.unreachable)
   var status: Result<WatchStatus, WatchServerError> = .failure(.unreachable)
+  var day: Result<WatchDay, WatchServerError> = .failure(.unreachable)
   var performed: Result<Void, WatchServerError> = .success(())
   /// 답하기 직전에 부른다. 기다리는 동안 일어나는 일을 흉내 낸다.
   var beforeStatus: (@MainActor () async -> Void)?
@@ -26,6 +27,10 @@ final class FakeServer: WatchServer, @unchecked Sendable {
     beforeStatus = nil
     await hook?()
     return try answer.get()
+  }
+
+  func day(token: String, babyId: Int, date: String?) async throws(WatchServerError) -> WatchDay {
+    try day.get()
   }
 
   func perform(_ action: WatchAction, token: String) async throws(WatchServerError) {

@@ -17,6 +17,11 @@ public final class WatchModel {
     case failed(message: String, canRetry: Bool)
   }
 
+  public enum DayResult: Equatable {
+    case loaded(WatchDay)
+    case failed(message: String)
+  }
+
   private static let refreshInterval = Duration.seconds(60)
   private static let pairingInterval = Duration.seconds(3)
   private static let babyKey = "selectedBabyId"
@@ -85,6 +90,19 @@ public final class WatchModel {
   public func select(babyId: Int) async {
     selectedBabyId = babyId
     await refresh()
+  }
+
+  /// 날짜가 없으면 오늘이다.
+  public func day(babyId: Int, date: String?) async -> DayResult {
+    guard let credentials else { return .failed(message: Self.unreachableMessage) }
+    do {
+      return .loaded(try await server.day(token: credentials.token, babyId: babyId, date: date))
+    } catch .notConnected {
+      await handleNotConnected(credentials)
+      return .failed(message: "휴대폰과 다시 연결해 주세요.")
+    } catch {
+      return .failed(message: message(for: error))
+    }
   }
 
   /// `isRetry` 면 앞서 보낸 요청이 이미 저장됐을 수 있다.

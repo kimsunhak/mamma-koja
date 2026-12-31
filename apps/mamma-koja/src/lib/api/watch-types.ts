@@ -17,3 +17,12 @@ export type WatchStatus = {
     ongoing: BabyRecord[];
   } | null;
 };
+
+/** 날짜는 YYYY-MM-DD 다. */
+export type WatchDay = {
+  date: string;
+  previousDate: string;
+  /** 오늘이면 null */
+  nextDate: string | null;
+  records: BabyRecord[];
+};
