@@ -144,3 +144,11 @@ export function formatRelativeDate(dateKey: string, todayKey: string): string {
   if (dateKey === shiftDateKey(todayKey, -1)) return "어제";
   return formatDate(dateKey).split(" ").slice(0, 2).join(" ");
 }
+
+/** 한국 시간 `YYYY-MM-DD`, `HH:MM:SS`. 없는 날짜나 시각이면 null */
+export function fromClockTime(dateKey: string, time: string): number | null {
+  const isClock = /^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(time);
+  return isDateKey(dateKey) && isClock
+    ? Date.parse(`${dateKey}T${time}Z`) - KST_OFFSET_MS
+    : null;
+}

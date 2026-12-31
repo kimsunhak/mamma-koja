@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { BabyWithRecordCount } from "@/lib/api/baby-types";
+import type { BabyWithCounts } from "@/lib/api/baby-types";
 import { BabyPhotoField } from "./baby-photo-field";
 import { addBaby, updateBaby } from "./baby-profile-actions";
 import { BabyProfileForm } from "./baby-profile-form";
@@ -14,7 +14,7 @@ export function BabySettings({
   today
 }: {
   familyId: string;
-  babies: BabyWithRecordCount[];
+  babies: BabyWithCounts[];
   canRemove: boolean;
   today: string;
 }) {

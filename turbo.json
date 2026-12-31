@@ -2,6 +2,7 @@
   "$schema": "https://turbo.build/schema.json",
   "globalPassThroughEnv": [
     "POSTGRES_URL",
+    "SUPABASE_*",
     "KAKAO_*",
     "APP_ORIGIN",
     "VERCEL",
@@ -15,9 +16,13 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "with": ["dev:database"]
+      "with": ["dev:database", "dev:storage"]
     },
     "dev:database": {
+      "cache": false,
+      "persistent": true
+    },
+    "dev:storage": {
       "cache": false,
       "persistent": true
     },

@@ -13,7 +13,10 @@ export type Baby = BabyProfile & {
   photoId: string | null;
 };
 
-export type BabyWithRecordCount = Baby & { recordCount: number };
+export type BabyWithCounts = Baby & {
+  recordCount: number;
+  albumPhotoCount: number;
+};
 
 export type BabySelection = {
   babies: Baby[];

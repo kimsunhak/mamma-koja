@@ -1,5 +1,6 @@
 const FIRST_PORT = 3211;
 const FIRST_DATABASE_PORT = 3221;
+const FIRST_STORAGE_PORT = 3231;
 
 export const KAKAO_PORT = 3219;
 export const KAKAO_URL = `http://127.0.0.1:${KAKAO_PORT}`;
@@ -13,5 +14,7 @@ export const SERVERS = [0, 1, 2].map((index) => ({
   port: FIRST_PORT + index,
   url: `http://127.0.0.1:${FIRST_PORT + index}`,
   databasePort: FIRST_DATABASE_PORT + index,
-  databaseUrl: `postgres://postgres@127.0.0.1:${FIRST_DATABASE_PORT + index}/postgres`
+  databaseUrl: `postgres://postgres@127.0.0.1:${FIRST_DATABASE_PORT + index}/postgres`,
+  storagePort: FIRST_STORAGE_PORT + index,
+  storageUrl: `http://127.0.0.1:${FIRST_STORAGE_PORT + index}`
 }));

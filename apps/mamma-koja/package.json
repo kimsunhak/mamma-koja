@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3210",
     "dev:database": "tsx scripts/local-database.ts 3220 ../../data/development",
+    "dev:storage": "tsx scripts/local-storage.ts 3230 ../../data/development-photos",
     "build": "next build",
     "build:vercel": "next build && tsx scripts/migrate-production.ts",
     "start": "next start -H 127.0.0.1 -p 3210",
@@ -18,6 +19,7 @@
   },
   "dependencies": {
     "@mamma-koja/ui": "workspace:*",
+    "@supabase/storage-js": "2.121.0",
     "@vercel/functions": "4.0.10",
     "jose": "6.3.1",
     "next": "16.5.3",

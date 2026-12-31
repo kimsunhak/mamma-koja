@@ -2,18 +2,20 @@
 
 import { type ChangeEvent, useState } from "react";
 import type { Baby } from "@/lib/api/baby-types";
-import type { ActionFailure } from "../action-result";
+import { MAX_PHOTO_BYTES } from "@/lib/photo-input";
 import { BabyPhoto } from "../baby/baby-photo";
 import { ConfirmDialog } from "../confirm-dialog";
 import { ErrorMessage } from "../error-message";
+import {
+  openPhoto,
+  toSquareJpeg,
+  UNREADABLE_PHOTO
+} from "../photo/shrink-photo";
 import { useServerAction } from "../use-server-action";
 import { removeBabyPhoto, saveBabyPhoto } from "./baby-profile-actions";
-import { shrinkPhoto } from "./shrink-photo";
 
-const UNREADABLE: ActionFailure = {
-  ok: false,
-  message: "이 파일은 사진으로 열 수 없어요. 다른 사진을 골라 주세요."
-};
+/** 크게 보고 확대해도 덜 흐린 크기 */
+const PHOTO_PX = 1440;
 
 /** 고르면 바로 저장한다. */
 export function BabyPhotoField({ baby }: { baby: Baby }) {
@@ -29,8 +31,11 @@ export function BabyPhotoField({ baby }: { baby: Baby }) {
     // 비워 두지 않으면 실패한 뒤 같은 사진을 다시 골라도 알 수 없다.
     input.value = "";
     run(async () => {
-      const photo = await shrinkPhoto(file);
-      return photo ? saveBabyPhoto(id, photo) : UNREADABLE;
+      const photo = await openPhoto(file);
+      if (!photo) return UNREADABLE_PHOTO;
+      const image = await toSquareJpeg(photo, PHOTO_PX, MAX_PHOTO_BYTES);
+      photo.close();
+      return saveBabyPhoto(id, image);
     });
   }
 
