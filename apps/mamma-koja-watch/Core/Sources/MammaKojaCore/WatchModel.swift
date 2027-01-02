@@ -24,7 +24,6 @@ public final class WatchModel {
 
   private static let refreshInterval = Duration.seconds(60)
   private static let pairingInterval = Duration.seconds(3)
-  private static let babyKey = "selectedBabyId"
   private static let unreachableMessage = "서버에 연결하지 못했어요."
 
   public private(set) var phase: Phase
@@ -41,7 +40,7 @@ public final class WatchModel {
 
   public init(
     server: any WatchServer, store: any CredentialStore,
-    preferences: UserDefaults = .standard, now: @escaping () -> Date = { Date() }
+    preferences: UserDefaults, now: @escaping () -> Date = { Date() }
   ) {
     self.server = server
     self.store = store
@@ -58,8 +57,8 @@ public final class WatchModel {
   }
 
   private var selectedBabyId: Int? {
-    get { preferences.object(forKey: Self.babyKey) as? Int }
-    set { preferences.set(newValue, forKey: Self.babyKey) }
+    get { preferences.selectedBabyId }
+    set { preferences.selectedBabyId = newValue }
   }
 
   /// 앱이 켜져 있는 동안 부르는 쪽이 취소할 때까지 돈다.

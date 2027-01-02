@@ -1,17 +1,20 @@
 import MammaKojaCore
 import SwiftUI
+import WidgetKit
 
 @main
 struct MammaKojaWatchApp: App {
-  @State private var model = WatchModel(
-    server: HTTPWatchServer(origin: serverOrigin),
-    store: KeychainCredentialStore(service: "mamma-koja-watch"))
+  @State private var model = makeModel()
 
-  private static var serverOrigin: URL {
-    guard let value = Bundle.main.object(forInfoDictionaryKey: "ServerOrigin") as? String,
-      let url = URL(string: value), url.host() != nil
-    else { fatalError("Config/Local.xcconfig 의 서버 주소를 읽지 못했다") }
-    return url
+  private static func makeModel() -> WatchModel {
+    let environment = SharedEnvironment()
+    let preferences = environment.preferences
+    // 앱 혼자 쓰던 자리에 저장한 아기를 이어서 보여준다.
+    if preferences.selectedBabyId == nil {
+      preferences.selectedBabyId = UserDefaults.standard.selectedBabyId
+    }
+    return WatchModel(
+      server: environment.server, store: environment.store, preferences: preferences)
   }
 
   var body: some Scene {
@@ -36,6 +39,10 @@ private struct RootView: View {
     }
     .task(id: scenePhase) {
       if scenePhase == .active { await model.run() }
+    }
+    // 앱이 새로 가져온 것이 다르면 시계 화면도 바로 새로 그린다.
+    .onChange(of: model.phase) {
+      WidgetCenter.shared.reloadAllTimelines()
     }
   }
 }

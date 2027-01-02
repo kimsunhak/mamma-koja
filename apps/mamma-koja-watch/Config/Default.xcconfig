@@ -4,3 +4,6 @@ MAMMA_KOJA_HOST = 127.0.0.1:3210
 MAMMA_KOJA_BUNDLE_ID = app.mammakoja.watch
 
 #include? "Local.xcconfig"
+
+// 앱과 시계 화면 바로가기가 연결 열쇠를 나눠 쓰는 곳
+MAMMA_KOJA_APP_GROUP = group.$(MAMMA_KOJA_BUNDLE_ID)
