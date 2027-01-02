@@ -98,6 +98,46 @@ test("카카오에서 취소하면 다시 시도하게 안내한다", async ({ p
   );
 });
 
+test("이미 들어온 가족은 초대 링크를 다시 열어도 바로 첫 화면을 본다", async ({
+  db,
+  household,
+  browser,
+  baseURL
+}) => {
+  const families = createFamilyRepository(db);
+  const invite = () =>
+    families.issueMemberInvite(
+      household.adminId,
+      household.familyId,
+      Date.now()
+    );
+  const token = await invite();
+  const dadContext = await browser.newContext({ baseURL });
+  await signInAs(db, dadContext, baseURL!, "아빠");
+  const dad = await dadContext.newPage();
+  await dad.goto(`/invite/${token}`);
+  await dad.getByRole("button", { name: "가족으로 들어가기" }).click();
+  await expect(dad).toHaveURL("/");
+
+  await dad.goto(`/invite/${token}`);
+  await expect(dad).toHaveURL("/");
+
+  // 새 링크를 만들면 전에 저장해 둔 링크는 쓸 수 없게 된다.
+  await invite();
+  await dad.goto(`/invite/${token}`);
+  await expect(dad).toHaveURL("/");
+  await dadContext.close();
+
+  const strangerContext = await browser.newContext({ baseURL });
+  await signInAs(db, strangerContext, baseURL!, "옆집");
+  const stranger = await strangerContext.newPage();
+  await stranger.goto(`/invite/${token}`);
+  await expect(stranger.getByRole("heading")).toHaveText(
+    "쓸 수 없는 초대 링크예요"
+  );
+  await strangerContext.close();
+});
+
 test("관리자가 권한을 바꾸고 구성원을 내보낸다", async ({
   page,
   db,

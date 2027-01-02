@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AcceptInvite } from "@/components/family/accept-invite";
 import { EntryCard } from "@/components/login/entry-card";
@@ -16,7 +17,8 @@ export default async function InvitePage({
 }: PageProps<"/invite/[token]">) {
   await connection();
   const { token } = await params;
-  const { invite, viewer } = await getInvitePageData(token);
+  const { invite, viewer, hasJoined } = await getInvitePageData(token);
+  if (hasJoined) redirect("/");
 
   if (!invite) {
     return (
