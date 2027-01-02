@@ -6,6 +6,13 @@ options:
 configFiles:
   Debug: Config/Default.xcconfig
   Release: Config/Default.xcconfig
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "4"
 packages:
   Core:
     path: Core
@@ -17,15 +24,11 @@ targets:
     dependencies:
       - package: Core
         product: MammaKojaCore
+      - target: MammaKojaWidget
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(MAMMA_KOJA_BUNDLE_ID)
         PRODUCT_NAME: MammaKoja
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
-        CODE_SIGN_STYLE: Automatic
-        SWIFT_VERSION: "6.0"
-        TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Info.plist
@@ -39,3 +42,19 @@ targets:
         ServerOrigin: $(MAMMA_KOJA_SCHEME)://$(MAMMA_KOJA_HOST)
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+  MammaKojaWidget:
+    type: app-extension
+    platform: watchOS
+    sources: [Widget]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MAMMA_KOJA_BUNDLE_ID).widget
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: 맘마코자
+        CFBundleDevelopmentRegion: ko
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
