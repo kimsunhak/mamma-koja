@@ -30,6 +30,10 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(MAMMA_KOJA_BUNDLE_ID)
         PRODUCT_NAME: MammaKoja
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: App/App.entitlements
+      properties:
+        com.apple.security.application-groups: [$(MAMMA_KOJA_APP_GROUP)]
     info:
       path: App/Info.plist
       properties:
@@ -40,15 +44,23 @@ targets:
         WKApplication: true
         WKWatchOnly: true
         ServerOrigin: $(MAMMA_KOJA_SCHEME)://$(MAMMA_KOJA_HOST)
+        AppGroup: $(MAMMA_KOJA_APP_GROUP)
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
   MammaKojaWidget:
     type: app-extension
     platform: watchOS
     sources: [Widget]
+    dependencies:
+      - package: Core
+        product: MammaKojaCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(MAMMA_KOJA_BUNDLE_ID).widget
+    entitlements:
+      path: Widget/Widget.entitlements
+      properties:
+        com.apple.security.application-groups: [$(MAMMA_KOJA_APP_GROUP)]
     info:
       path: Widget/Info.plist
       properties:
@@ -56,5 +68,9 @@ targets:
         CFBundleDevelopmentRegion: ko
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ServerOrigin: $(MAMMA_KOJA_SCHEME)://$(MAMMA_KOJA_HOST)
+        AppGroup: $(MAMMA_KOJA_APP_GROUP)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

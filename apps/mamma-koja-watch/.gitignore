@@ -2,6 +2,7 @@
 *.xcodeproj/
 App/Info.plist
 Widget/Info.plist
+*.entitlements
 
 # 서버 주소와 Apple 팀 번호가 들어 있다.
 Config/Local.xcconfig
