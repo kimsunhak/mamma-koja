@@ -70,7 +70,12 @@ private struct LauncherView: View {
   var body: some View {
     switch family {
     case .accessoryInline:
-      Label { text } icon: { Image("moon") }
+      // 좁은 자리에서는 달과 "전"을 차례로 빼서 시간이 잘리지 않게 한다.
+      ViewThatFits {
+        Label { text } icon: { Image("moon") }
+        text
+        if let fedAt { elapsed(since: fedAt) }
+      }
     case .accessoryCorner:
       moon
         .padding(4)
@@ -86,10 +91,14 @@ private struct LauncherView: View {
     }
   }
 
-  /// 새로 가져오지 못해도 시간은 계속 흐르도록 watchOS 가 세게 한다.
   private var text: Text {
     guard let fedAt else { return Text("맘마코자") }
-    return Text("\(Text(fedAt, style: .relative)) 전")
+    return Text("\(elapsed(since: fedAt)) 전")
+  }
+
+  /// 새로 가져오지 못해도 시간은 계속 흐르도록 watchOS 가 세게 한다.
+  private func elapsed(since date: Date) -> Text {
+    Text(date, style: .relative)
   }
 
   private var moon: some View {
